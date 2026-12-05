@@ -8372,7 +8372,7 @@ test.describe('Pricing credit-pack rollout', () => {
     await expect(page.locator('main')).not.toContainText('Compare options');
     await expect(page.locator('body')).not.toContainText(/Test ?mode/i);
     await require('./helpers/pricing-cards.cjs').assertEnglishPricingCards(page, expect);
-    await expect(page.locator('.pricing-legal')).toContainText('I accept the BITBI Terms of Service dated 25 October 2026.');
+    await expect(page.locator('.pricing-legal')).toContainText('I accept the BITBI Terms of Service dated 16 November 2026.');
     await expect(page.locator('.pricing-legal')).toContainText('begins performance before the withdrawal period ends');
     await expect(page.locator('.pricing-legal a[href="/legal/terms.html"]')).toHaveAttribute('rel', /noopener/);
     const pricingTitles = await page.locator('.pricing-card__title').evaluateAll((nodes) =>
@@ -8479,7 +8479,7 @@ test(`@consumer-contract ${locale} documents`,({page})=>cUI.contractDocuments({p
     expect(checkoutRequests[0].body).toEqual(expect.objectContaining({
       pack_id: 'live_credits_12000',
       terms_accepted: true,
-      terms_version: '2026-10-25',
+      terms_version: '2026-11-16',
 consentVersion:'consumer-v1',locale:'en',earlyStartRequested:true,withdrawalKnowledgeAccepted:false,
       creditPackPerformanceConsent: true,
       creditPackConsentVersion: 'credit-pack-356-v1',
@@ -8688,7 +8688,7 @@ test.describe('Credits dashboard live credit packs', () => {
     expect(checkoutRequests[0].body).toEqual(expect.objectContaining({
       pack_id: 'live_credits_5000',
       terms_accepted: true,
-      terms_version: '2026-10-25',
+      terms_version: '2026-11-16',
 consentVersion:'consumer-v1',locale:'en',earlyStartRequested:true,withdrawalKnowledgeAccepted:false,
       creditPackPerformanceConsent: true,
       creditPackConsentVersion: 'credit-pack-356-v1',
@@ -11273,6 +11273,7 @@ test.describe('Assets Manager (authenticated)', () => {
     page,
   }) => {
     const musicRequests = [];
+    const generateWithConsent = await require('./helpers/minimax-consent-music.cjs')({page,expect,musicRequests});
     const jobId = 'e'.repeat(32);
     let completedResult;
     let jobReads = 0;
@@ -11397,7 +11398,7 @@ test.describe('Assets Manager (authenticated)', () => {
     await expect(page.locator('#soundMusicGenerate')).toHaveText('Generate Music — 150 Credits');
 
     await page.locator('#soundMusicPrompt').fill('A glossy synth pop track for late night coding.');
-    await page.locator('#soundMusicGenerate').click();
+    await generateWithConsent();
     await expect(page.locator('#soundMusicPreview audio')).toBeVisible();
     const generatedAudioSrc = await page.locator('#soundMusicPreview audio').getAttribute('src');
     await page.locator('#soundMusicPreview audio').evaluate((audio) => {

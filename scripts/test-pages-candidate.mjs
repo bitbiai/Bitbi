@@ -299,6 +299,13 @@ for (const [file,jobName,required] of [
  const section=source.match(new RegExp(`^  ${jobName}:\\n[\\s\\S]*?(?=^  [a-z][\\w-]*:|$(?![\\s\\S]))`,'m'))[0];
  const dependencies=section.match(/^    needs: \[(.+)\]/m)[1].split(',').map(s=>s.trim());
  assert.deepEqual(dependencies,required);
+ const supportedBrowserRunner = value => {
+   assert(/^    runs-on: ubuntu-24\.04$/m.test(value), 'Pinned Playwright requires the supported Ubuntu 24.04 browser runner');
+   assert(value.includes('npx playwright install --with-deps chromium firefox webkit'), 'Preserve the complete browser matrix');
+ };
+ supportedBrowserRunner(section);
+ for (const runner of ['ubuntu-latest','ubuntu-26.04']) assert.throws(() => supportedBrowserRunner(section.replace('runs-on: ubuntu-24.04', `runs-on: ${runner}`)));
+ assert.throws(() => supportedBrowserRunner(section.replace('chromium firefox webkit','chromium')));
  assert(!/^    if:/m.test(section),'Default success() must retain upstream failure/cancellation gating');
  const starts=states=>dependencies.every(name=>states[name]==='success');
  const passed=Object.fromEntries(required.map(name=>[name,'success']));
