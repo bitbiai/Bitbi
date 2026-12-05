@@ -58,6 +58,8 @@ const ROOT_STATIC_FILES = new Set([
   "pricing.html",
   "robots.txt",
   "sitemap.xml",
+  "llms.txt",
+  "llms-full.txt",
 ]);
 
 const STATIC_BUILD_RELATED_FILES = new Set([
