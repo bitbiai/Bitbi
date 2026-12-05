@@ -439,6 +439,19 @@ deployment requirements. Audits and affected Worker tests still run. Existing
 runtime/tool imports, custom builds and unsafe fallback; this is not a general
 development-dependency exemption.
 
+The exact ws 8.21.0 → 8.23.0 remediation uses the same strict Worker dev-leaf
+proof. An independently changed root ws is admitted only when all other root
+runtime entries/declarations are unchanged; omitting a Worker additionally
+requires no reference to ws or its root dependency ancestors (including
+viem/isows), unchanged reachable source and unchanged build/configuration.
+Root cross-spawn is a development-only server tool, not a blanket runtime
+exemption. The before/after AI and Contact dry-run outputs, source maps, settings
+and complete import graphs were compared under identical pinned tools.
+`test:release-plan` imports `test-worker-ws-impact.mjs` for real-Git/planner
+positive and changed-runtime/config/compiler/root-dependency countercontrols.
+Affected Auth still deploys; validation, exact candidate proof, protected review
+and the explicit Full acceptance requirement are unchanged.
+
 Executable prevention stays in existing callers: `test:static-deploy-safety`
 checks media setup/order and real missing-tool failures across workflow callers;
 staging/launcher tests check native admission, chain order and the actual suite/control source plus filesystem-media input closure after required root/Auth dependency preparation; `test:ci-selection`

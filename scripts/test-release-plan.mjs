@@ -1722,3 +1722,5 @@ await import('./test-completed-media-continuation.mjs');
 
 await import('./test-contact-publication.mjs');
 await import('./test-contact-release.mjs');
+
+await import("./test-worker-ws-impact.mjs");

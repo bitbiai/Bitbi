@@ -38,6 +38,36 @@ export function isUndiciToolingPatch(before, after) {
     && /^sha512-[A-Za-z0-9+/]+=*$/.test(b.entry.integrity || '');
 }
 
+// Reviewed ws security remediation, not a general minor-version exception.
+// A root runtime copy is distinct from Wrangler's dev copy: it may be exempted
+// only for Workers with no reachable use of it or its dependency ancestors.
+function isWsLeaf(before, after, development) {
+  const strip = entry => Object.fromEntries(Object.entries(entry).filter(([key]) => !['version', 'resolved', 'integrity'].includes(key)));
+  return before?.version === '8.21.0' && after?.version === '8.23.0'
+    && (development === undefined || before.dev === development && after.dev === development)
+    && isDeepStrictEqual(strip(before), strip(after))
+    && [before, after].every(entry => entry.resolved === `https://registry.npmjs.org/ws/-/ws-${entry.version}.tgz`
+      && /^sha512-[A-Za-z0-9+/]+=*$/.test(entry.integrity || ''));
+}
+export function isWsToolingPatch(before, after) {
+  const key = 'node_modules/ws';
+  return isWsLeaf(before.lock.packages?.[key], after.lock.packages?.[key], true)
+    && before.manifest.overrides?.ws === '8.21.0' && after.manifest.overrides?.ws === '8.23.0'
+    && isDeepStrictEqual(without(before.manifest, 'overrides'), without(after.manifest, 'overrides'))
+    && isDeepStrictEqual(without(before.manifest.overrides, 'ws'), without(after.manifest.overrides, 'ws'))
+    && isDeepStrictEqual(without(before.lock, 'packages'), without(after.lock, 'packages'))
+    && isDeepStrictEqual(without(before.lock.packages, key), without(after.lock.packages, key));
+}
+function rootWsPatch(root, base, head, before, after) {
+  const a = read(root, base, 'package.json'), b = read(root, head, 'package.json');
+  return isWsLeaf(before['node_modules/ws'], after['node_modules/ws'])
+    && isDeepStrictEqual(without(before, 'node_modules/ws'), without(after, 'node_modules/ws'))
+    && a.overrides?.ws === '8.21.0' && b.overrides?.ws === '8.23.0'
+    && isDeepStrictEqual(without(a.overrides, 'ws'), without(b.overrides, 'ws'))
+    && ['dependencies', 'optionalDependencies', 'peerDependencies', 'imports', 'exports', 'type']
+      .every(key => isDeepStrictEqual(a[key], b[key]));
+}
+
 // Reviewed GHSA-wq5f-xc86-pv6w remediation only: Sharp and its existing native
 // packages move together, while Miniflare, Wrangler and all other dependencies
 // remain byte-equivalent JSON. This does not authorize future package upgrades.
@@ -116,7 +146,7 @@ function relativeSourcesStayReviewed(root, base, head, prefix, { allowSourceChan
   return true;
 }
 
-function runtimeUsesTooling(root, base, head, prefix, { manifest, lock }, runtimePaths) {
+function runtimeUsesTooling(root, base, head, prefix, { manifest, lock }, runtimePaths, { rootWs = false } = {}) {
   const config = parseJsonc(git(root, ['show', `${head}:${prefix}/wrangler.jsonc`]));
   // This exception covers the existing direct-source build only. A generated
   // entry, alternate resolver or custom module collection needs separate proof.
@@ -135,11 +165,15 @@ function runtimeUsesTooling(root, base, head, prefix, { manifest, lock }, runtim
 
   // dev:true alone is insufficient: application code can import Miniflare (or
   // another ancestor) and bring the patched HTTP client into its runtime graph.
-  const tooling = new Set(['undici','sharp',...Object.keys(lock.packages).filter(key=>key.startsWith('node_modules/@img/sharp-')).map(key=>key.slice('node_modules/'.length)), ...Object.keys(manifest.devDependencies || {})]);
+  const tooling = new Set(['ws','undici','sharp',...Object.keys(lock.packages).filter(key=>key.startsWith('node_modules/@img/sharp-')).map(key=>key.slice('node_modules/'.length)), ...Object.keys(manifest.devDependencies || {})]);
+  // Root ws belongs to viem/isows, unlike the independent Worker dev copy.
+  // Include its entire ancestor closure only when proving runtime non-impact.
+  const packages = {...lock.packages};
+  if (rootWs) for (const [file, entry] of Object.entries(read(root, head, 'package-lock.json').packages)) packages[`root/${file}`] = entry;
   let changed;
   do {
     changed = false;
-    for (const [file, entry] of Object.entries(lock.packages)) {
+    for (const [file, entry] of Object.entries(packages)) {
       if (!file.includes('node_modules/')) continue;
       const name = file.split('node_modules/').at(-1);
       if (!tooling.has(name) && Object.keys({ ...entry.dependencies, ...entry.optionalDependencies,
@@ -166,7 +200,8 @@ export function workerToolingPatchEvidence(root, source, changedFiles) {
     const base = git(root, ['merge-base', source.base, head]);
     const runtimeLock = ref => Object.fromEntries(Object.entries(read(root, ref, 'package-lock.json').packages)
       .filter(([name, entry]) => name && !entry.dev));
-    if (!isDeepStrictEqual(runtimeLock(base), runtimeLock(head))) return empty();
+    const rootUnchanged = isDeepStrictEqual(runtimeLock(base), runtimeLock(head));
+    if (!rootUnchanged && !rootWsPatch(root, base, head, runtimeLock(base), runtimeLock(head))) return empty();
     for (const worker of ['auth', 'ai', 'contact']) {
       const prefix = `workers/${worker}`;
       const files = [`${prefix}/package.json`, `${prefix}/package-lock.json`];
@@ -176,13 +211,15 @@ export function workerToolingPatchEvidence(root, source, changedFiles) {
       const at = ref => ({ manifest: read(root, ref, files[0]), lock: read(root, ref, files[1]) });
       const before = at(base), after = at(head);
       const sharpPatch=isSharpToolingPatch(before,after);
+      const wsPatch=isWsToolingPatch(before,after);
+      if (!rootUnchanged && !wsPatch) continue;
       if(configChanged) {
         if(!sharpPatch||!['auth','ai'].includes(worker))continue;
         const config=ref=>parseJsonc(git(root,['show',`${ref}:${prefix}/wrangler.jsonc`]));
         const {previous,next}=normalizeCanvasAgentConfigDelta(config(base),config(head),worker);
         if(!isDeepStrictEqual(previous,next))continue;
       }
-      if ((sharpPatch||isUndiciToolingPatch(before, after)) && !runtimeUsesTooling(root, base, head, prefix, after, runtimePaths)) {
+      if ((wsPatch||sharpPatch||isUndiciToolingPatch(before, after)) && !runtimeUsesTooling(root, base, head, prefix, after, runtimePaths)) {
         const changedPackages = files.filter(file => changedFiles.includes(file));
         // This proof concerns only the compatible development leaf. It does
         // not remove runtime deployment impact when application sources changed.
@@ -190,7 +227,8 @@ export function workerToolingPatchEvidence(root, source, changedFiles) {
         let unchanged = false;
         try {
           unchanged = !configChanged&&!git(root, ['diff', '--name-only', base, head, '--', `${prefix}/src`])
-            && relativeSourcesStayReviewed(root, base, head, prefix);
+            && relativeSourcesStayReviewed(root, base, head, prefix)
+            && (rootUnchanged || !runtimeUsesTooling(root, base, head, prefix, after, runtimePaths, { rootWs: true }));
         } catch { /* New or missing base module cannot prove unchanged input. */ }
         if (unchanged) result.toolingOnlyWorkerPackageFiles.push(...changedPackages);
       }
