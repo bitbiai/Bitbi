@@ -3033,3 +3033,13 @@ The current candidate has changed dependency inputs and expired old evidence,
 so it must use fresh acceptance with the upstream verifier. Countercontrols in
 test:local-release reject both unpublished resume source IDs; no old result is
 relabelled and no product, missing-evidence or candidate-byte check is removed.
+
+Fresh Worker acceptance passed all1,830 route cases and real processor checks,
+then exposed nine stale native-launcher fixtures after MiniMax consent integration:
+missing staged imports/prepared-statement discovery setup, an old allowed-scope
+list and pre-MiniMax suite counts. Discovery now records only the two expected
+consent INSERT families; the staged reference test imports the real six-module
+closure and rejects each missing dependency. Actual child dispatch covers the
+new MiniMax scope; complete suite membership includes it without changing pinned
+historical callback inventories. Existing usage/credit/provider rejection controls
+remain. These are launcher tests, not native D1 or full-release acceptance.

@@ -17,6 +17,25 @@ import { assertIsolatedBoundary } from '../tests/helpers/q2-runtime/linux-isolat
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = name => name === '.github/workflows/static.yml' ? releaseValidationSource(root) : fs.readFileSync(path.join(root, name), 'utf8');
 
+// Callback-discovery fixtures record consent setup; they never execute SQL or
+// claim D1 acceptance. Reject unrelated statements rather than silently mocking
+// every database operation introduced by a future product change.
+function discoveryConsentPrepare(sql) {
+  assert.match(sql, /^INSERT INTO minimax_consent_(events|current)\(/);
+  return {bind(...values) { return {sql,values}; }};
+}
+
+test('discovery consent statements retain both grant records and reject unrelated SQL', async () => {
+  const {minimaxGrantStatements}=await import('../workers/auth/src/lib/minimax-consent.js');
+  const rows=minimaxGrantStatements({DB:{prepare:discoveryConsentPrepare}},'synthetic-owner',{at:'2026-11-16T00:00:00.000Z'});
+  assert.equal(rows.length,2);
+  assert.match(rows[0].sql,/^INSERT INTO minimax_consent_events/);
+  assert.match(rows[1].sql,/^INSERT INTO minimax_consent_current/);
+  assert.equal(rows[0].values[1],'synthetic-owner');assert.equal(rows[1].values[0],'synthetic-owner');
+  for(const sql of ['DELETE FROM users','INSERT INTO unrelated(id) VALUES(?)'])
+    assert.throws(()=>discoveryConsentPrepare(sql));
+});
+
 // These are orchestration regressions, not Linux namespace acceptance. The real
 // hosted job must separately emit kernel/UID/network/native-runtime evidence.
 test('launcher inputs retain Worker coverage while static release tooling keeps its bounded selection', () => {
@@ -485,7 +504,7 @@ test('Canvas rejected reference verifier preserves populated receipts and catche
     let requests=0,verified=false;
     const f={
       migrations:['0108','0109','0110','0112'].map(path=>({path,statements:[]})),
-      db:{batch:async()=>{}},sql:()=>({run:async()=>{}}),
+      db:{prepare:discoveryConsentPrepare,batch:async()=>{}},sql:()=>({run:async()=>{}}),
       control:async()=>Response.json({cookie:'synthetic'}),bucket:{put:async()=>{}},canvasProvider:{requests:[]},
       rows:async sql=>{
         if(sql==='SELECT * FROM member_ai_usage_attempts_v2 ORDER BY id')return structuredClone(attempts);
@@ -542,6 +561,8 @@ test('Canvas reference fixture reads the staged bytes from a non-repository cwd'
   f.put(moduleName, source);
   f.put('scripts/lib/canvas-export-readiness.mjs',read('scripts/lib/canvas-export-readiness.mjs'));
   f.put(fixtureName, bytes);
+  const consentModules=['workers/auth/src/lib/minimax-consent.js', 'workers/auth/src/lib/tokens.js', 'workers/auth/src/lib/activity.js', 'workers/auth/src/lib/activity-search.js', 'js/shared/minimax-consent.mjs', 'js/shared/worker-observability.mjs'];
+  for(const file of consentModules)f.put(file,read(file));
   const retentionSql=read('workers/auth/migrations/0108_canvas_creative_export_retention.sql').slice(read('workers/auth/migrations/0108_canvas_creative_export_retention.sql').indexOf('CREATE TRIGGER'));
   const child = `
     import assert from 'node:assert/strict';
@@ -552,7 +573,7 @@ test('Canvas reference fixture reads the staged bytes from a non-repository cwd'
     const f = {
       migrations: [{path:'0108_canvas_creative_export_retention.sql',statements:[]},
         {path:'0109_canvas_agent_conversations.sql',statements:[]},{path:'0110_canvas_agent_conversation_actions.sql',statements:[]},{path:'0112_canvas_assistant_models_and_scheduling.sql',statements:[]}],
-      db: {batch:async()=>{migrated=true;}},
+      db: {prepare:${discoveryConsentPrepare.toString()},batch:async()=>{migrated=true;}},
       rows: async sql => sql.startsWith('SELECT sql FROM sqlite_schema') ? [{sql:migrated?${JSON.stringify(retentionSql)}:${JSON.stringify(retentionSql.replace('IN (7,8)','=7'))}}] : sql.includes('sqlite_schema') ? Array.from({length:sql.includes('canvas_agent_proposal_immutable')?8:sql.includes('canvas_preview_base_fence')?3:sql.includes('canvas_audio_timeline_immutable')?1:sql.includes('canvas_seam_result_immutable')?2:7},()=>({name:'synthetic-guard'})) : [],
       scalar: async sql => {
         assert.equal(sql, 'SELECT revision AS value FROM model_pricing_state WHERE id=1');
@@ -587,6 +608,12 @@ test('Canvas reference fixture reads the staged bytes from a non-repository cwd'
     const result = run(cwd);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).sha256, digest);
+  }
+  for(const file of consentModules) {
+    fs.unlinkSync(path.join(f.repo,file));
+    const missing=run(f.staged);
+    assert.notEqual(missing.status,0);assert.match(missing.stderr,/ERR_MODULE_NOT_FOUND/);
+    f.put(file,read(file));
   }
   // Executable countercontrol: the original reader must fail, even though the
   // fixture remains in the staged module tree. This is not native D1 acceptance.
@@ -745,9 +772,11 @@ test('focused native scopes dispatch through the actual child and preserve bound
   assert.match(read('tests/helpers/q2-runtime/linux-bootstrap.py'),/\+ \["q4-subscription"\]/);
   assert.deepEqual(selectedRuntimeSuites('website-assistant').map(([name])=>name),['website-assistant']);
   assert.equal(parseRuntimeArgs(['--suite','website-assistant'],{}).suite,'website-assistant');
+  assert.equal(parseRuntimeArgs(['--suite','minimax-consent'],{}).suite,'minimax-consent');
+  assert.equal(selectedRuntimeSuites('minimax-consent')[0][1],(await import('../tests/minimax-consent-runtime.mjs')).runMinimaxConsentTests);
   assert.throws(()=>selectedRuntimeSuites('unknown'));
   const bootstrap=read('tests/helpers/q2-runtime/linux-bootstrap.py');
-  assert.match(bootstrap,/choices=\["member-generation", "model-status", "model-pricing", "appearance", "canvas", "canvas-completion", "canvas-audio", "canvas-audio-fit", "canvas-transitions", "canvas-retention", "q4-stream", "website-assistant"\]/);
+  assert.match(bootstrap,/choices=\["minimax-consent", "member-generation", "model-status", "model-pricing", "appearance", "canvas", "canvas-completion", "canvas-audio", "canvas-audio-fit", "canvas-transitions", "canvas-retention", "q4-stream", "website-assistant"\]/);
   assert.match(bootstrap,/"website-assistant-result.json"/);
   // Execute the unchanged child module with synthetic process/import boundaries.
   // This checks dispatch ordering, not Linux kernel isolation (required in CI).
@@ -756,7 +785,7 @@ test('focused native scopes dispatch through the actual child and preserve bound
     import {readFileSync} from 'node:fs';
     import {SourceTextModule,SyntheticModule,createContext} from 'node:vm';
     const source=readFileSync('tests/helpers/q2-runtime/linux-runtime-child.mjs','utf8');
-    for(const suite of [undefined,'member-generation','model-status','model-pricing','appearance','canvas','canvas-completion','canvas-audio','canvas-audio-fit','canvas-transitions','canvas-retention','q4-stream','q4-subscription','website-assistant','unknown','',null,false]) {
+    for(const suite of [undefined,'minimax-consent','member-generation','model-status','model-pricing','appearance','canvas','canvas-completion','canvas-audio','canvas-audio-fit','canvas-transitions','canvas-retention','q4-stream','q4-subscription','website-assistant','unknown','',null,false]) {
       for(const fault of [null,'platform','uid','gid']) {
         const calls=[], context=createContext({process:{platform:fault==='platform'?'darwin':'linux',
           getuid:()=>fault==='uid'?0:65534,getgid:()=>fault==='gid'?0:65534}});
@@ -769,7 +798,7 @@ test('focused native scopes dispatch through the actual child and preserve bound
           const m=new SyntheticModule(Object.keys(modules[name]),function(){for(const [k,v]of Object.entries(modules[name]))this.setExport(k,v);},{context});
           await m.link(()=>{});await m.evaluate();return m;};
         const m=new SourceTextModule(source,{context,importModuleDynamically:load});await m.link(load);
-        if(!fault && [undefined,null,'member-generation','model-status','model-pricing','appearance','canvas','canvas-completion','canvas-audio','canvas-audio-fit','canvas-transitions','canvas-retention','q4-stream','q4-subscription','website-assistant'].includes(suite)) {
+        if(!fault && [undefined,null,'minimax-consent','member-generation','model-status','model-pricing','appearance','canvas','canvas-completion','canvas-audio','canvas-audio-fit','canvas-transitions','canvas-retention','q4-stream','q4-subscription','website-assistant'].includes(suite)) {
           await m.evaluate();assert.deepEqual(calls,['node:assert/strict','node:fs','boundary','./runner.mjs','run']);
         } else {
           await assert.rejects(m.evaluate());assert.ok(!calls.includes('./runner.mjs'));
@@ -832,7 +861,7 @@ test('Canvas policy tail fixes the complete actual inventory and never repeats r
     const names=[],setup=[];
     const headers=new Headers();headers.append('set-cookie','__Host-bitbi_session=synthetic; Secure');headers.append('set-cookie','__Host-bitbi_admin_mfa=synthetic; Secure');
     const f={migrations:migrations.map(path=>({path,statements:[]})),
-      db:{batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
+      db:{prepare:discoveryConsentPrepare,batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
       rows:async()=>[{sql:'synthetic pre-migration schema'}],scalar:async()=>1,
       control:async route=>{setup.push(route);return Response.json({cookie:'synthetic',code:'synthetic'});},
       mf:{dispatchFetch:async()=>Response.json({setup:{secret:'synthetic'}},{headers})},
@@ -929,7 +958,7 @@ test('Canvas action tail preserves all setup and executes only the final fifteen
     const names=[],setup=[];
     const headers=new Headers();headers.append('set-cookie','__Host-bitbi_session=synthetic; Secure');headers.append('set-cookie','__Host-bitbi_admin_mfa=synthetic; Secure');
     const f={migrations:migrations.map(path=>({path,statements:[]})),
-      db:{batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
+      db:{prepare:discoveryConsentPrepare,batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
       rows:async()=>[{sql:'synthetic pre-migration schema'}],scalar:async()=>1,
       control:async route=>{setup.push(route);return Response.json({cookie:'synthetic',code:'synthetic'});},
       mf:{dispatchFetch:async()=>Response.json({setup:{secret:'synthetic'}},{headers})},
@@ -1008,7 +1037,7 @@ test('Canvas readiness recovery pins retained discovery and admits only fresh na
   const discover=async run=>{
     const names=[],setup=[],headers=new Headers();headers.append('set-cookie','__Host-bitbi_session=synthetic; Secure');headers.append('set-cookie','__Host-bitbi_admin_mfa=synthetic; Secure');
     const f={migrations:['0108','0109','0110','0112'].map(path=>({path,statements:[]})),
-      db:{batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
+      db:{prepare:discoveryConsentPrepare,batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
       rows:async()=>[{sql:'synthetic pre-migration schema'}],scalar:async()=>1,
       control:async route=>{setup.push(route);return Response.json({cookie:'synthetic',code:'synthetic'});},
       mf:{dispatchFetch:async()=>Response.json({setup:{secret:'synthetic'}},{headers})},
@@ -1145,7 +1174,7 @@ test('Canvas export delivery pins actual native callers and rejects incomplete d
   const discover=async run=>{
     const names=[],setup=[],headers=new Headers();headers.append('set-cookie','__Host-bitbi_session=synthetic; Secure');headers.append('set-cookie','__Host-bitbi_admin_mfa=synthetic; Secure');
     const f={migrations:['0108','0109','0110','0112'].map(path=>({path,statements:[]})),
-      db:{batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
+      db:{prepare:discoveryConsentPrepare,batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
       rows:async()=>[{sql:'synthetic pre-migration schema'}],scalar:async()=>1,
       control:async route=>{setup.push(route);return Response.json({cookie:'synthetic',code:'synthetic'});},
       mf:{dispatchFetch:async()=>Response.json({setup:{secret:'synthetic'}},{headers})},
@@ -1238,9 +1267,9 @@ test('Canvas reliability runs additive native callers with the complete staged h
 test('Canvas notification migration continuation retains only independent completed suites',async()=>{
   const {selectedRuntimeSuites,runtimeSuites}=await import('../tests/helpers/q2-runtime/runner.mjs');
   const alias='canvas-notification-migration',selected=selectedRuntimeSuites(alias);
-  assert.equal(runtimeSuites.length,16);assert.deepEqual(selectedRuntimeSuites(),runtimeSuites);
+  assert.equal(runtimeSuites.length,17);assert.deepEqual(selectedRuntimeSuites(),runtimeSuites);
   assert.deepEqual(selected,runtimeSuites.filter(([name])=>!['references','q4-memory'].includes(name)));
-  assert.equal(selected.length,14);assert(selected.every(row=>runtimeSuites.includes(row)),'Original callbacks/options/setup must be retained');
+  assert.equal(selected.length,15);assert(selected.every(row=>runtimeSuites.includes(row)),'Original callbacks/options/setup must be retained');
   assert.equal(parseRuntimeArgs(['--suite',alias],{}).suite,alias);
   assert.throws(()=>parseRuntimeArgs(['--suite',alias,'--suite','canvas'],{}));
   for(const invalid of [alias+'-other','references,q4-memory']){
@@ -1311,7 +1340,7 @@ test('Canvas notification controls continuation pins original discovery and refr
   assert.equal(selected[0][1],runCanvasNotificationControlTests);
   assert.equal(selected[1],runtimeSuites.find(([name])=>name==='canvas-reliability'));
   assert.equal(selected[1][1],runCanvasReliabilityTests);assert.equal(selectedRuntimeSuites('canvas')[0][1],runCanvasTests);
-  assert.equal(runtimeSuites.length,16);assert.deepEqual(selectedRuntimeSuites(),runtimeSuites);
+  assert.equal(runtimeSuites.length,17);assert.deepEqual(selectedRuntimeSuites(),runtimeSuites);
   assert(!runtimeSuites.some(([,run])=>run===runCanvasNotificationControlTests),'Full retains every original Canvas callback');
   assert.match(read('tests/helpers/q2-runtime/linux-bootstrap.py'),/\+ \["canvas-notification-controls"\]/);
   const required=['tests/helpers/q2-runtime','tests/helpers/canvas-notifications-control.mjs','tests/helpers/canvas-conversation-decisions-control.mjs','tests/helpers/canvas-agent-natural-control.mjs'],plan=stageInputPlan();
@@ -1320,7 +1349,7 @@ test('Canvas notification controls continuation pins original discovery and refr
   const discover=async run=>{
     const names=[],setup=[],headers=new Headers();headers.append('set-cookie','__Host-bitbi_session=synthetic; Secure');headers.append('set-cookie','__Host-bitbi_admin_mfa=synthetic; Secure');
     const f={migrations:['0108','0109','0110','0112'].map(path=>({path,statements:[]})),
-      db:{batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
+      db:{prepare:discoveryConsentPrepare,batch:async()=>{setup.push('migration');}},sql:()=>({run:async()=>{setup.push('sql');}}),
       rows:async()=>[{sql:'synthetic pre-migration schema'}],scalar:async()=>1,
       control:async route=>{setup.push(route);return Response.json({cookie:'synthetic',code:'synthetic'});},
       mf:{dispatchFetch:async()=>Response.json({setup:{secret:'synthetic'}},{headers})},
