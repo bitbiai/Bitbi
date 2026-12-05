@@ -646,12 +646,12 @@ test.describe('BITBI Pro member subscriptions', () => {
   });
 
   test('credit-pack checkout reuses a linked customer, keeps invoice metadata, and follows locale', async () => {
-    const { CREDIT_PACK_PERFORMANCE_CONSENT_TEXT } = await moduleAt('js/shared/consumer-contract.mjs');
+    const { CONSUMER_TERMS_VERSION, CREDIT_PACK_PERFORMANCE_CONSENT_TEXT } = await moduleAt('js/shared/consumer-contract.mjs');
     const worker = await loadWorker('workers/auth/src/index.js');
     const member = createContractUser({ id: 'credit-pack-customer-member', role: 'user', email: 'buyer.member@example.com' });
     const consent = (locale) => ({
       termsAccepted: true,
-      termsVersion: '2026-10-25',
+      termsVersion: CONSUMER_TERMS_VERSION,
       consentVersion: 'consumer-v1',
       locale,
       earlyStartRequested: true,

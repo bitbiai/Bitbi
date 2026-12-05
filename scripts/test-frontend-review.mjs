@@ -35,13 +35,16 @@ try {
  }
  // Real CLI, real Git fixture and real ZIPs; only HTTP responses are synthetic.
  const fixture=path.join(temp,'checkout');fs.mkdirSync(fixture);
- const evidenceImports=['tests/helpers/q2-runtime/canvas-policy-tail.mjs','tests/helpers/q2-runtime/canvas-readiness-recovery.mjs','tests/helpers/q2-runtime/canvas.mjs'];
+ const evidenceImports=['tests/helpers/q2-runtime/canvas-policy-tail.mjs','tests/helpers/q2-runtime/canvas-readiness-recovery.mjs','tests/helpers/q2-runtime/canvas.mjs',
+  'workers/auth/src/lib/minimax-consent.js','workers/auth/src/lib/tokens.js','workers/auth/src/lib/activity.js','workers/auth/src/lib/activity-search.js',
+  'js/shared/minimax-consent.mjs','js/shared/worker-observability.mjs'];
  for(const file of ['scripts','frontend','config/static-hosting.json','workers/contact/package-lock.json',...evidenceImports]) {
   fs.mkdirSync(path.dirname(path.join(fixture,file)),{recursive:true});fs.cpSync(path.join(root,file),path.join(fixture,file),{recursive:true});
  }
  // The release CLI imports the evidence verifier, whose closed historical
- // inventories import Canvas and the already-copied schema helper. The export
- // policy is included by the scripts copy. Exercise this real import closure
+ // inventories import Canvas, its current consent helper and that helper's
+ // real dependencies. The export policy is included by the scripts copy.
+ // Exercise this real import closure
  // before provenance failures could mask a broken fixture.
  const importEvidence=()=>spawnSync(process.execPath,['--input-type=module','-e',
   "globalThis.fetch=()=>{throw Error('Fixture import forbids network');}; await import('./scripts/lib/local-release-evidence.mjs');"],

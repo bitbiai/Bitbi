@@ -18,10 +18,14 @@ function versionOneOfferSummary(locale, interval) {
 
 function acceptedTermsLine(termsVersion, locale) {
   if (termsVersion === CONSUMER_TERMS_VERSION) return consumerConsentText(locale).terms;
-  // Purchases accepted on 2026-10-24 keep the checkbox sentence stored that day.
+  // Accepted purchases keep their version's exact checkbox sentence when the
+  // current terms advance. This does not admit old versions for new checkout.
   if (termsVersion === '2026-10-24') return locale === 'de'
     ? 'Ich akzeptiere die BITBI-Nutzungsbedingungen vom 24.10.2026.'
     : 'I accept the BITBI Terms of Service dated 24 October 2026.';
+  if (termsVersion === '2026-10-25') return locale === 'de'
+    ? 'Ich akzeptiere die BITBI-Nutzungsbedingungen vom 25.10.2026.'
+    : 'I accept the BITBI Terms of Service dated 25 October 2026.';
   return null;
 }
 

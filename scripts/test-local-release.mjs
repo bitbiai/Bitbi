@@ -66,6 +66,16 @@ if(process.argv.length===2||process.argv.includes('--resources-only'))testResour
 if(process.argv.includes('--resources-only'))process.exit(0);
 if(process.argv.length===2){testLinearPublicationHistory();await testLinearReuse();await testStaticFixtureReuse();}
 
+if(process.argv.includes('--minimax-worker-only')) {
+  assert.deepEqual(process.argv.slice(2),['--minimax-worker-only']);
+  await testMinimaxWorkerContinuation();process.exit(0);
+}
+
+if(process.argv.includes('--minimax-hosting-only')) {
+  assert.deepEqual(process.argv.slice(2),['--minimax-hosting-only']);
+  await testMinimaxHostingContinuation();process.exit(0);
+}
+
 if(process.argv.includes('--media-window-only')) {
   assert.deepEqual(process.argv.slice(2),['--media-window-only']);
   await testMediaWindowContinuation();process.exit(0);
@@ -4435,3 +4445,247 @@ async function testMediaWindowContinuation() {
   console.log('Media completion window continuation: 1696 Worker and real media passes retained; corrected launcher, all native cases and unexecuted Auth acceptance remain required.');
 }
 await testMediaWindowContinuation();
+
+async function testMinimaxHostingContinuation() {
+ const {MINIMAX_HOSTING_PREFLIGHT:p,canvasPreflightProfile,assertCanvasPreflightTree,canvasPreflightPrefix,verifyCanvasPreflight,minimaxHostingGuardContinuation}=await import('./lib/local-release-evidence.mjs');
+ const vm=await import('node:vm');
+ assert.equal(canvasPreflightProfile(p.source),p);
+ assert.equal(p.retain.length,27);assert(p.retain.every(i=>i<38));
+ for(const i of [0,4,5,14,16,17,18,19,31,36,37,38,39,54])assert(!p.retain.includes(i));
+ assert.equal(minimaxHostingGuardContinuation('npm run test:local-release'),'npm run test:local-release -- --minimax-hosting-only');
+ for(const command of ['echo skipped','npm run test:local-release -- --other','npm run test:local-release\nnpm run test:workers'])assert.throws(()=>minimaxHostingGuardContinuation(command));
+ const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'bitbi-minimax-hosting-')),bare=path.join(temporary,'git'),previousGitDir=process.env.GIT_DIR;
+ try {
+  execFileSync('git',['init','--bare',bare],{stdio:'pipe'});
+  fs.writeFileSync(path.join(bare,'objects/info/alternates'),path.resolve(execFileSync('git',['rev-parse','--git-path','objects'],{encoding:'utf8'}).trim())+'\n');
+  const env={...process.env,GIT_AUTHOR_NAME:'Synthetic',GIT_AUTHOR_EMAIL:'synthetic@example.invalid',GIT_COMMITTER_NAME:'Synthetic',GIT_COMMITTER_EMAIL:'synthetic@example.invalid'};
+  const read=(args,input)=>execFileSync('git',['--git-dir',bare,...args],{env,input,stdio:['pipe','pipe','pipe']});
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const reviewed=head===p.source?null:read(['rev-list','--ancestry-path','--reverse',`${p.source}..${head}`]).toString().trim().split('\n')[0];
+  assert(head===p.source||reviewed,'Missing original MiniMax hosting successor');
+  const files=['scripts/test-frontend-review.mjs','scripts/local-release.mjs','scripts/lib/local-release-evidence.mjs','scripts/test-local-release.mjs','docs/runbooks/REGRESSION_REGISTER.md'];
+  // Before the first commit, exercise the proposed exact tree in a disposable
+  // object store. Later releases keep this incident's reviewed tree frozen.
+  const fixes=Object.fromEntries(files.map(file=>[file,reviewed?read(['show',`${reviewed}:${file}`]):fs.readFileSync(file)]));
+  assert.equal(sha256(fixes[files[0]]),p.fixture);
+  const commit=(changes,parent=p.source)=>{
+   read(['read-tree',p.source]);
+   for(const [file,value]of Object.entries(changes)){
+    if(value===null){read(['update-index','--index-info'],Buffer.from(`0 ${'0'.repeat(40)}\t${file}\n`));continue;}
+    const blob=read(['hash-object','-w','--stdin'],value.content??value).toString().trim();read(['update-index','--add','--cacheinfo',`${value.mode||'100644'},${blob},${file}`]);
+   }
+   return read(['commit-tree',read(['write-tree']).toString().trim(),'-p',parent],Buffer.from('Synthetic closed MiniMax hosting continuation\n')).toString().trim();
+  };
+  const accepted=commit(fixes);assertCanvasPreflightTree(accepted,read,p);
+  for(const file of files.slice(0,4))for(const value of [null,{mode:'120000',content:Buffer.from('outside')}])assert.throws(()=>assertCanvasPreflightTree(commit({...fixes,[file]:value}),read,p));
+  for(const file of [files[0],files[3]])assert.throws(()=>assertCanvasPreflightTree(commit({...fixes,[file]:Buffer.from('Unreviewed correction')}),read,p));
+  for(const file of ['workers/auth/src/lib/minimax-consent.js','workers/auth/migrations/0120_add_minimax_consent.sql','js/shared/minimax-consent.mjs','frontend/index.mjs','package-lock.json','.github/workflows/static.yml','config/release-validation.yml','scripts/lib/ci-test-selection.mjs','scripts/lib/local-release-environment.mjs'])assert.throws(()=>assertCanvasPreflightTree(commit({...fixes,[file]:Buffer.from('Changed retained input')}),read,p));
+  assert.throws(()=>assertCanvasPreflightTree(commit(fixes,accepted),read,p));
+
+  // Execute the real dispatch and receipt-writer expressions. A lost metadata
+  // assignment or missing focused caller must fail before a release can resume.
+  const caller=fixes['scripts/local-release.mjs'].toString();
+  const effective=caller.split('\n').find(line=>line.trim().startsWith('const effective='));assert(effective);
+  const receipt=caller.split('\n').find(line=>line.includes('MINIMAX_HOSTING_PREFLIGHT.source&&index===19)record.continuation='));assert(receipt);
+  const globals={...Object.fromEntries([...new Set(caller.match(/\b[A-Z][A-Z0-9_]+\b/g))].map(name=>[name,{source:`other-${name}`}])) ,MINIMAX_HOSTING_PREFLIGHT:p,minimaxHostingGuardContinuation};
+  const command={name:'Test local release evidence and orchestration',run:'npm run test:local-release'};
+  const execute=(source,index=19,state={preflightContinuation:{source:p.source}})=>vm.runInNewContext(source+'\neffective;',{...globals,index,state,command,part:{run:command.run}});
+  assert.equal(execute(effective),minimaxHostingGuardContinuation(command.run));
+  assert.equal(execute(effective,18),command.run);assert.equal(execute(effective,19,{}),command.run);
+  const omitted=effective.replace('state.preflightContinuation?.source===MINIMAX_HOSTING_PREFLIGHT.source&&index===19?minimaxHostingGuardContinuation(part.run):','');
+  assert.notEqual(omitted,effective);assert.notEqual(execute(omitted),execute(effective));
+  const record={};vm.runInNewContext(receipt,{...globals,index:19,state:{preflightContinuation:{source:p.source}},command,record});assert.equal(record.continuation,execute(effective));
+  const unrelated={};vm.runInNewContext(receipt,{...globals,index:18,state:{preflightContinuation:{source:p.source}},command,record:unrelated});assert.equal(unrelated.continuation,undefined);
+
+  // Run the actual .local-release staging branch with its real byte copier,
+  // replacing only Docker transport. Removing this profile from the dispatcher
+  // prevents staging and must be detected independently of the verifier.
+  const stageStart=caller.indexOf('    if(state.staticFixtureContinuation||state.readinessContinuation');
+  const stageEnd=caller.indexOf('\n    docker([...unprivileged',stageStart);assert(stageStart>=0&&stageEnd>stageStart);
+  const stage=caller.slice(stageStart,stageEnd),stageSource=path.join(temporary,'stage-source');fs.mkdirSync(stageSource);fs.mkdirSync(path.join(stageSource,'reuse'));
+  fs.writeFileSync(path.join(stageSource,'reuse/preflight-checkpoint.json'),'Synthetic staging identity');
+  const staged=[];
+  const runStage=source=>vm.runInNewContext(source,{...globals,state:{preflightContinuation:{source:p.source}},directory:temporary,bundle:stageSource,name:'synthetic-container',fs,path,copyEvidenceToolInputs,
+   docker(args){staged.push(args);if(args[0]==='cp')assert.equal(fs.readFileSync(path.join(args[1],'reuse/preflight-checkpoint.json'),'utf8'),'Synthetic staging identity');}});
+  runStage(stage);assert.deepEqual(staged.map(args=>args[0]),['cp','exec']);assert(staged[0][2].endsWith(':/workspace/.local-release'));
+  staged.length=0;const missingStage=stage.replace('MINIMAX_HOSTING_PREFLIGHT.source,','');assert.notEqual(missingStage,stage);runStage(missingStage);assert.equal(staged.length,0);
+
+  const originalDirectory=process.env.BITBI_MINIMAX_PREFLIGHT_ORIGIN;
+  const origin=originalDirectory||'.local-release',checkpoint=path.join(origin,originalDirectory?'checkpoint.json':'reuse/preflight-checkpoint.json');
+  const hasOriginal=fs.existsSync(checkpoint)&&JSON.parse(fs.readFileSync(checkpoint)).sha===p.source;
+  assert(hasOriginal||!process.argv.includes('--minimax-hosting-only'),'Focused MiniMax guard requires authentic failed-origin evidence');
+  if(hasOriginal){
+   const bytes=fs.readFileSync(checkpoint),old=JSON.parse(bytes),proof=path.join(temporary,'proof');
+   process.env.GIT_DIR=bare;
+   const selection=gitSelection(old.base,accepted),commands=selectedCommands(selection,{GITHUB_SHA:accepted,CANDIDATE_BASE:old.base});
+   const context={sha:accepted,base:old.base,planHash:validationPlan().digest,selection,environment:old.environment,nativeBrowsers:old.nativeBrowsers,commands};
+   assert.equal(canvasPreflightPrefix(bytes,context).sha,p.source);
+   // Exercise the complete existing preparation branch, including its generic
+   // tail. This catches accidental historic index-41 staging for this index-38
+   // failure, and proves original receipt age is not renewed by continuation.
+   const preparedOrigin=path.join(temporary,'original');fs.mkdirSync(path.join(preparedOrigin,'bundle/logs'),{recursive:true});
+   fs.writeFileSync(path.join(preparedOrigin,'checkpoint.json'),bytes);
+   for(const [index,file]of [[38,'preflight-failed.log'],[19,'preflight-guard.log']])fs.copyFileSync(path.join(origin,originalDirectory?`bundle/logs/${index}.log`:`reuse/${file}`),path.join(preparedOrigin,`bundle/logs/${index}.log`));
+   for(const index of p.retain)fs.copyFileSync(path.join(origin,originalDirectory?'bundle':'',old.commands[index].log),path.join(preparedOrigin,'bundle',old.commands[index].log));
+   const prepareStart=caller.indexOf('    const bytes=',caller.indexOf('  } else if(preflightContinuation){'));
+   const prepareEnd=caller.indexOf('  }else if(permissionContinuation)',prepareStart);assert(prepareStart>=0&&prepareEnd>prepareStart);
+   const prepare=caller.slice(prepareStart,prepareEnd);
+   const prepareState={...context,startedAt:'2099-01-01T00:00:00.000Z',commands:[]};
+   const prepared=vm.runInNewContext(prepare+'\nstate;',{...globals,state:prepareState,commands,preflightContinuation:p,originalDirectory:preparedOrigin,bundle:proof,directory:temporary,sha:accepted,progressDirectory:null,fs,path,assert,sha256,canvasPreflightPrefix});
+   assert.equal(prepared.startedAt,old.startedAt);assert.equal(sha256(fs.readFileSync(path.join(proof,'reuse/preflight-checkpoint.json'))),p.checkpoint);
+   assert.deepEqual({...prepared.preflightContinuation},{source:p.source,checkpoint:p.checkpoint});
+   assert.equal(prepared.commands.filter(Boolean).length,p.retain.length);
+   for(const [index,row]of prepared.commands.entries())if(p.retain.includes(index)){
+    assert.deepEqual({...row},{...old.commands[index],reusedFrom:p.source});assert.equal(sha256(fs.readFileSync(path.join(proof,row.log))),row.logHash);
+   }else assert.equal(row,null);
+   for(const [file,hash]of [['preflight-failed.log',p.failedLog],['preflight-guard.log',p.verifierLog]])assert.equal(sha256(fs.readFileSync(path.join(proof,'reuse',file))),hash);
+   for(const mutate of [row=>row.sha='f'.repeat(40),row=>row.status='passed',row=>row.commands[38].exitCode=0,row=>row.commands[1].exitCode=1,row=>row.commands[1].reusedFrom=p.source,row=>row.commands.pop()]){
+    const bad=structuredClone(old);mutate(bad);assert.throws(()=>canvasPreflightPrefix(Buffer.from(JSON.stringify(bad)),context));
+   }
+   for(const mutate of [row=>row.sha=p.source,row=>row.base='f'.repeat(40),row=>row.planHash='changed',row=>row.environment.key='changed',row=>row.environment.image='changed',row=>row.environment.inputs['package-lock.json']='changed',row=>row.environment.resources.name='foreign',row=>row.nativeBrowsers.key='changed',row=>row.selection.full=!row.selection.full,row=>row.selection.files.pop(),row=>row.commands.pop(),row=>row.commands[38].run='echo skipped']){
+    const bad=structuredClone(context);mutate(bad);assert.throws(()=>canvasPreflightPrefix(bytes,bad));
+   }
+   const rows=commands.map((command,index)=>{
+    if(p.retain.includes(index)){
+     const row={...old.commands[index],reusedFrom:p.source};fs.copyFileSync(path.join(origin,originalDirectory?'bundle':'',row.log),path.join(proof,row.log));return row;
+    }
+    const log=`logs/${index}.log`,content=index===19?'MiniMax hosting continuation: exact failed origin, retained logs, current command closure and actual caller/import boundaries verified.\n':'Synthetic fresh control row, not actual product acceptance.\n';
+    fs.writeFileSync(path.join(proof,log),content);return {command,exitCode:0,log,logHash:sha256(content),durationMs:1,...(index===19?{continuation:minimaxHostingGuardContinuation(command.run)}:{})};
+   });
+   const evidence={...context,startedAt:old.startedAt,commands:rows,preflightContinuation:{source:p.source,checkpoint:p.checkpoint}};
+   verifyCanvasPreflight(proof,evidence,commands);
+   for(const index of [...Array(55).keys()].filter(i=>!p.retain.includes(i))){const bad=structuredClone(evidence);bad.commands[index].reusedFrom=p.source;assert.throws(()=>verifyCanvasPreflight(proof,bad,commands));}
+   for(const mutate of [row=>row.startedAt=new Date().toISOString(),row=>row.preflightContinuation.source='f'.repeat(40),row=>row.commands[1].logHash='f'.repeat(64),row=>row.commands[1].command.run='echo skipped',row=>row.commands[38].exitCode=1,row=>delete row.commands[19].continuation,row=>row.commands[19].continuation='npm run test:local-release',row=>row.commands.pop()]){
+    const bad=structuredClone(evidence);mutate(bad);assert.throws(()=>verifyCanvasPreflight(proof,bad,commands));
+   }
+   for(const file of ['reuse/preflight-checkpoint.json','reuse/preflight-failed.log','reuse/preflight-guard.log','logs/1.log','logs/19.log']){
+    const target=path.join(proof,file),saved=fs.readFileSync(target);fs.unlinkSync(target);assert.throws(()=>verifyCanvasPreflight(proof,evidence,commands));fs.writeFileSync(target,'forged evidence');assert.throws(()=>verifyCanvasPreflight(proof,evidence,commands));fs.writeFileSync(target,saved);
+   }
+   verifyCanvasPreflight(proof,evidence,commands);
+  }
+ }finally{if(previousGitDir===undefined)delete process.env.GIT_DIR;else process.env.GIT_DIR=previousGitDir;fs.rmSync(temporary,{recursive:true,force:true});}
+ console.log('MiniMax hosting continuation: exact failed origin, retained logs, current command closure and actual caller/import boundaries verified.');
+}
+await testMinimaxHostingContinuation();
+
+async function testMinimaxWorkerContinuation() {
+ const {MINIMAX_WORKER_PREFLIGHT:p,canvasPreflightProfile,assertCanvasPreflightTree,canvasPreflightPrefix,verifyCanvasPreflight,minimaxWorkerGuard,verifyMinimaxWorkerOrigin}=await import('./lib/local-release-evidence.mjs');
+ const vm=await import('node:vm');
+ assert.equal(canvasPreflightProfile(p.source),p);
+ assert.equal(p.retain.length,30);assert(p.retain.every(i=>i<43));
+ for(const i of [0,4,5,14,16,17,18,19,31,36,37,38,42,43,54])assert(!p.retain.includes(i));
+ assert.equal(minimaxWorkerGuard('npm run test:local-release'),'npm run test:local-release -- --minimax-worker-only');
+ for(const command of ['echo skipped','npm run test:local-release -- --other','npm run test:local-release\nnpm run test:workers'])assert.throws(()=>minimaxWorkerGuard(command));
+ const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'bitbi-minimax-worker-')),bare=path.join(temporary,'git'),previousGitDir=process.env.GIT_DIR;
+ try {
+  execFileSync('git',['init','--bare',bare],{stdio:'pipe'});
+  fs.writeFileSync(path.join(bare,'objects/info/alternates'),path.resolve(execFileSync('git',['rev-parse','--git-path','objects'],{encoding:'utf8'}).trim())+'\n');
+  const env={...process.env,GIT_AUTHOR_NAME:'Synthetic',GIT_AUTHOR_EMAIL:'synthetic@example.invalid',GIT_COMMITTER_NAME:'Synthetic',GIT_COMMITTER_EMAIL:'synthetic@example.invalid'};
+  const read=(args,input)=>execFileSync('git',['--git-dir',bare,...args],{env,input,stdio:['pipe','pipe','pipe'],maxBuffer:16*1024*1024});
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const reviewed=head===p.source?null:read(['rev-list','--ancestry-path','--reverse',`${p.source}..${head}`]).toString().trim().split('\n')[0];
+  assert(head===p.source||reviewed,'Missing original MiniMax billing successor');
+  const files=[...Object.keys(p.specs),'scripts/local-release.mjs','scripts/lib/local-release-evidence.mjs','scripts/test-local-release.mjs','docs/runbooks/REGRESSION_REGISTER.md'];
+  // Before the first commit, exercise the proposed exact tree in a disposable
+  // object store. Later releases keep this incident's reviewed tree frozen.
+  const fixes=Object.fromEntries(files.map(file=>[file,reviewed?read(['show',`${reviewed}:${file}`]):fs.readFileSync(file)]));
+  for(const[file,hash]of Object.entries(p.specs))assert.equal(sha256(fixes[file]),hash);
+  const commit=(changes,parent=p.source)=>{
+   read(['read-tree',p.source]);
+   for(const [file,value]of Object.entries(changes)){
+    if(value===null){read(['update-index','--index-info'],Buffer.from(`0 ${'0'.repeat(40)}\t${file}\n`));continue;}
+    const blob=read(['hash-object','-w','--stdin'],value.content??value).toString().trim();read(['update-index','--add','--cacheinfo',`${value.mode||'100644'},${blob},${file}`]);
+   }
+   return read(['commit-tree',read(['write-tree']).toString().trim(),'-p',parent],Buffer.from('Synthetic closed MiniMax billing continuation\n')).toString().trim();
+  };
+  const accepted=commit(fixes);assertCanvasPreflightTree(accepted,read,p);
+  for(const file of Object.keys(p.specs))for(const value of [null,{mode:'120000',content:Buffer.from('outside')}])assert.throws(()=>assertCanvasPreflightTree(commit({...fixes,[file]:value}),read,p));
+  for(const file of [...Object.keys(p.specs),'scripts/test-local-release.mjs'])assert.throws(()=>assertCanvasPreflightTree(commit({...fixes,[file]:Buffer.from('Unreviewed correction')}),read,p));
+  for(const file of ['workers/auth/src/lib/minimax-consent.js','workers/auth/migrations/0120_add_minimax_consent.sql','js/shared/minimax-consent.mjs','frontend/index.mjs','package-lock.json','.github/workflows/static.yml','config/release-validation.yml','scripts/lib/ci-test-selection.mjs','scripts/lib/local-release-environment.mjs','workers/auth/src/lib/stripe-billing.js'])assert.throws(()=>assertCanvasPreflightTree(commit({...fixes,[file]:Buffer.from('Changed retained input')}),read,p));
+  assert.throws(()=>assertCanvasPreflightTree(commit(fixes,accepted),read,p));
+
+  // Execute the real dispatch and receipt-writer expressions. A lost metadata
+  // assignment or missing focused caller must fail before a release can resume.
+  const caller=fixes['scripts/local-release.mjs'].toString();
+  const effective=caller.split('\n').find(line=>line.trim().startsWith('const effective='));assert(effective);
+  const receipt=caller.split('\n').find(line=>line.includes('MINIMAX_WORKER_PREFLIGHT.source&&index===19)record.continuation='));assert(receipt);
+  const globals={...Object.fromEntries([...new Set(caller.match(/\b[A-Z][A-Z0-9_]+\b/g))].map(name=>[name,{source:`other-${name}`}])) ,MINIMAX_WORKER_PREFLIGHT:p,minimaxWorkerGuard};
+  const command={name:'Test local release evidence and orchestration',run:'npm run test:local-release'};
+  const execute=(source,index=19,state={preflightContinuation:{source:p.source}})=>vm.runInNewContext(source+'\neffective;',{...globals,index,state,command,part:{run:command.run}});
+  assert.equal(execute(effective),minimaxWorkerGuard(command.run));assert.equal(execute(effective,43),command.run);
+  assert.equal(execute(effective,18),command.run);assert.equal(execute(effective,19,{}),command.run);
+  const omitted=effective.replace('state.preflightContinuation?.source===MINIMAX_WORKER_PREFLIGHT.source&&index===19?minimaxWorkerGuard(part.run):','');
+  assert.notEqual(omitted,effective);assert.notEqual(execute(omitted),execute(effective));
+  const record={};vm.runInNewContext(receipt,{...globals,index:19,state:{preflightContinuation:{source:p.source}},command,record});assert.equal(record.continuation,execute(effective));
+  const unrelated={};vm.runInNewContext(receipt,{...globals,index:18,state:{preflightContinuation:{source:p.source}},command,record:unrelated});assert.equal(unrelated.continuation,undefined);
+
+  // Run the actual .local-release staging branch with its real byte copier,
+  // replacing only Docker transport. Removing this profile from the dispatcher
+  // prevents staging and must be detected independently of the verifier.
+  const stageStart=caller.indexOf('    if(state.staticFixtureContinuation||state.readinessContinuation');
+  const stageEnd=caller.indexOf('\n    docker([...unprivileged',stageStart);assert(stageStart>=0&&stageEnd>stageStart);
+  const stage=caller.slice(stageStart,stageEnd),stageSource=path.join(temporary,'stage-source');fs.mkdirSync(stageSource);fs.mkdirSync(path.join(stageSource,'reuse'));
+  fs.writeFileSync(path.join(stageSource,'reuse/preflight-checkpoint.json'),'Synthetic staging identity');
+  const staged=[];
+  const runStage=source=>vm.runInNewContext(source,{...globals,state:{preflightContinuation:{source:p.source}},directory:temporary,bundle:stageSource,name:'synthetic-container',fs,path,copyEvidenceToolInputs,
+   docker(args){staged.push(args);if(args[0]==='cp')assert.equal(fs.readFileSync(path.join(args[1],'reuse/preflight-checkpoint.json'),'utf8'),'Synthetic staging identity');}});
+  runStage(stage);assert.deepEqual(staged.map(args=>args[0]),['cp','exec']);assert(staged[0][2].endsWith(':/workspace/.local-release'));
+  staged.length=0;const missingStage=stage.replace('MINIMAX_WORKER_PREFLIGHT.source,','');assert.notEqual(missingStage,stage);runStage(missingStage);assert.equal(staged.length,0);
+
+  const originalDirectory=process.env.BITBI_MINIMAX_WORKER_ORIGIN;
+  const origin=originalDirectory||'.local-release',checkpoint=path.join(origin,originalDirectory?'checkpoint.json':'reuse/preflight-checkpoint.json');
+  const hasOriginal=fs.existsSync(checkpoint)&&JSON.parse(fs.readFileSync(checkpoint)).sha===p.source;
+  assert(hasOriginal||!process.argv.includes('--minimax-worker-only'),'Focused MiniMax guard requires authentic failed-origin evidence');
+  if(hasOriginal){
+   const bytes=fs.readFileSync(checkpoint),old=JSON.parse(bytes),proof=path.join(temporary,'proof');
+   process.env.GIT_DIR=bare;
+   const selection=gitSelection(old.base,accepted),commands=selectedCommands(selection,{GITHUB_SHA:accepted,CANDIDATE_BASE:old.base});
+   const context={sha:accepted,base:old.base,planHash:validationPlan().digest,selection,environment:old.environment,nativeBrowsers:old.nativeBrowsers,commands};
+   assert.equal(canvasPreflightPrefix(bytes,context).sha,p.source);
+   // Exercise the complete existing preparation branch, including its generic
+   // tail. Nested failed-origin logs remain authenticated, and the original
+   // receipt age is not renewed by continuation.
+   const preparedOrigin=path.join(temporary,'original');fs.mkdirSync(path.join(preparedOrigin,'bundle'),{recursive:true});
+   fs.writeFileSync(path.join(preparedOrigin,'checkpoint.json'),bytes);
+   const nested=path.join(origin,originalDirectory?'bundle':'reuse/minimax-hosting-origin');
+   for(const folder of ['reuse','logs'])fs.cpSync(path.join(nested,folder),path.join(preparedOrigin,'bundle',folder),{recursive:true});
+   const prepareStart=caller.indexOf('    const bytes=',caller.indexOf('  } else if(preflightContinuation){'));
+   const prepareEnd=caller.indexOf('  }else if(permissionContinuation)',prepareStart);assert(prepareStart>=0&&prepareEnd>prepareStart);
+   const prepare=caller.slice(prepareStart,prepareEnd);
+   const prepareState={...context,startedAt:'2099-01-01T00:00:00.000Z',commands:[]};
+   const prepared=vm.runInNewContext(prepare+'\nstate;',{...globals,state:prepareState,commands,preflightContinuation:p,originalDirectory:preparedOrigin,bundle:proof,directory:temporary,sha:accepted,progressDirectory:null,fs,path,assert,sha256,canvasPreflightPrefix,verifyMinimaxWorkerOrigin});
+   assert.equal(prepared.startedAt,old.startedAt);assert.equal(sha256(fs.readFileSync(path.join(proof,'reuse/preflight-checkpoint.json'))),p.checkpoint);
+   assert.deepEqual({...prepared.preflightContinuation},{source:p.source,checkpoint:p.checkpoint});
+   assert.equal(prepared.commands.filter(Boolean).length,p.retain.length);
+   for(const [index,row]of prepared.commands.entries())if(p.retain.includes(index)){
+    assert.deepEqual({...row},{...old.commands[index],reusedFrom:old.commands[index].reusedFrom||p.source});assert.equal(sha256(fs.readFileSync(path.join(proof,row.log))),row.logHash);
+   }else assert.equal(row,null);
+   verifyMinimaxWorkerOrigin(proof,old);
+   for(const mutate of [row=>row.sha='f'.repeat(40),row=>row.status='passed',row=>row.commands[43].exitCode=0,row=>row.commands[1].exitCode=1,row=>row.commands[1].reusedFrom=p.source,row=>row.commands.pop()]){
+    const bad=structuredClone(old);mutate(bad);assert.throws(()=>canvasPreflightPrefix(Buffer.from(JSON.stringify(bad)),context));
+   }
+   for(const mutate of [row=>row.sha=p.source,row=>row.base='f'.repeat(40),row=>row.planHash='changed',row=>row.environment.key='changed',row=>row.environment.image='changed',row=>row.environment.inputs['package-lock.json']='changed',row=>row.environment.resources.name='foreign',row=>row.nativeBrowsers.key='changed',row=>row.selection.full=!row.selection.full,row=>row.selection.files.pop(),row=>row.commands.pop(),row=>row.commands[43].run='echo skipped']){
+    const bad=structuredClone(context);mutate(bad);assert.throws(()=>canvasPreflightPrefix(bytes,bad));
+   }
+   const rows=commands.map((command,index)=>{
+    if(p.retain.includes(index)){
+     const row={...old.commands[index],reusedFrom:old.commands[index].reusedFrom||p.source};fs.copyFileSync(path.join(origin,originalDirectory?'bundle':'',row.log),path.join(proof,row.log));return row;
+    }
+    const log=`logs/${index}.log`,content=index===19?'MiniMax billing continuation: retained command provenance and refreshed full Worker caller verified.\n':'Synthetic fresh control row, not actual product acceptance.\n';
+    fs.writeFileSync(path.join(proof,log),content);return {command,exitCode:0,log,logHash:sha256(content),durationMs:1,...(index===19?{continuation:minimaxWorkerGuard(command.run)}:{})};
+   });
+   const evidence={...context,startedAt:old.startedAt,commands:rows,preflightContinuation:{source:p.source,checkpoint:p.checkpoint}};
+   verifyCanvasPreflight(proof,evidence,commands);
+   for(const index of [...Array(55).keys()].filter(i=>!p.retain.includes(i))){const bad=structuredClone(evidence);bad.commands[index].reusedFrom=p.source;assert.throws(()=>verifyCanvasPreflight(proof,bad,commands));}
+   for(const mutate of [row=>row.startedAt=new Date().toISOString(),row=>row.preflightContinuation.source='f'.repeat(40),row=>row.commands[1].logHash='f'.repeat(64),row=>row.commands[1].command.run='echo skipped',row=>row.commands[43].exitCode=1,row=>delete row.commands[19].continuation,row=>row.commands[19].continuation='npm run test:local-release',row=>row.commands.pop()]){
+    const bad=structuredClone(evidence);mutate(bad);assert.throws(()=>verifyCanvasPreflight(proof,bad,commands));
+   }
+   for(const file of ['reuse/preflight-checkpoint.json','reuse/minimax-hosting-origin/reuse/preflight-failed.log','reuse/minimax-hosting-origin/logs/43.log','logs/1.log','logs/19.log']){
+    const target=path.join(proof,file),saved=fs.readFileSync(target);fs.unlinkSync(target);assert.throws(()=>verifyCanvasPreflight(proof,evidence,commands));fs.writeFileSync(target,'forged evidence');assert.throws(()=>verifyCanvasPreflight(proof,evidence,commands));fs.writeFileSync(target,saved);
+   }
+   verifyCanvasPreflight(proof,evidence,commands);
+  }
+ }finally{if(previousGitDir===undefined)delete process.env.GIT_DIR;else process.env.GIT_DIR=previousGitDir;fs.rmSync(temporary,{recursive:true,force:true});}
+ console.log('MiniMax billing continuation: retained command provenance and refreshed full Worker caller verified.');
+}
+await testMinimaxWorkerContinuation();

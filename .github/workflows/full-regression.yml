@@ -121,6 +121,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
+          # Native launcher controls read immutable historical fixture blobs.
+          fetch-depth: 0
           persist-credentials: false
       - name: Setup Node.js
         uses: actions/setup-node@v6

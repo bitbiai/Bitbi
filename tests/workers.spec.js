@@ -20497,6 +20497,7 @@ test.describe('Worker routes', () => {
 
     test('GET /api/me returns the authenticated contract shape when logged in', async () => {
       const authWorker = await loadWorker('workers/auth/src/index.js');
+      const { MINIMAX_CONSENT_TEXT_VERSION } = await import(pathToFileURL(path.join(process.cwd(), 'js/shared/minimax-consent.mjs')).href);
       const user = {
         id: 'contract-me-user',
         email: 'contract-me@example.com',
@@ -20520,6 +20521,8 @@ test.describe('Worker routes', () => {
           has_avatar: 0,
         }],
       });
+      // This contract explicitly covers an existing account with no MiniMax grant.
+      env.DB.state.minimaxConsentCurrent = [];
       const sessionToken = await seedSession(env, user.id);
 
       const res = await authWorker.fetch(
@@ -20547,6 +20550,7 @@ test.describe('Worker routes', () => {
         'display_name',
         'has_avatar',
         'avatar_url',
+        'minimaxConsent',
       ]);
       expect(body.user).toMatchObject({
         id: user.id,
@@ -20559,6 +20563,10 @@ test.describe('Worker routes', () => {
         avatar_url: null,
       });
       expect(typeof body.user.createdAt).toBe('string');
+      expect(body.user.minimaxConsent).toEqual({
+        granted: false, grantedAt: null, revokedAt: null, textVersion: null,
+        currentTextVersion: MINIMAX_CONSENT_TEXT_VERSION, locale: null, source: null,
+      });
     });
 
     test('GET /api/admin/users returns unauthorized error contract when unauthenticated', async () => {

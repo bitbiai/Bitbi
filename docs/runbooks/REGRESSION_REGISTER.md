@@ -2978,3 +2978,48 @@ Browser controls reject decline-induced session expiry, stale grant notices and
 retrying undisplayed legal versions; an updated version requires a page reload.
 Reference replacement on an already connected H3 Canvas source also requires a
 fresh unchecked assurance before selecting or uploading another file.
+
+The `db16e558` release preflight passed 38 command blocks, then the real hosting
+review CLI fixture failed to import Canvas: its staged import closure omitted the
+new six-file MiniMax consent module closure. Extend the
+existing fixture inventory with the real modules, not a stub or skipped hosting
+check. Its omitted-dependency controls now reject each missing module, and the
+complete isolated import precedes all provenance/publication assertions. The
+actual `test:frontend-hosting -- --unit` caller passed 133 CLI controls after the
+correction; this does not certify the still-required native hosting HTTP checks.
+The closed continuation retains only unchanged successful command evidence,
+refreshes source-sensitive gates and candidate bytes, and executes the failed and
+unexecuted tail. Preserve the original failed checkpoint and its start time;
+never treat a corrected fixture or an imported old pass as live publication.
+
+
+MiniMax release continuation `4fe54ef2` then exposed four stale billing/API test
+fixtures and a real historical-consent regression: advancing the current terms
+version removed the 2026-10-25 checkbox wording from stored-snapshot validation.
+A signed payment for an already accepted, hash-valid 25 October credit pack
+failed503. Preserve exact DE/EN historical wording only for immutable accepted
+snapshots; new checkouts still require the current version. Current fixtures use
+the shared version, `/api/me` keeps exact keys and checks the unconsented state,
+and signed HTTP/SQLite plus native workerd/D1 controls cover historical success,
+rewritten wording rejection, unchanged confirmation and duplicate-grant safety.
+The native existing consumer-billing fixture also uses the current version for
+new snapshots. The closed successor pins the exact corrected product/test bytes
+and original failure. It retains30 unaffected command blocks, refreshes the
+source-sensitive gates and executes the complete Worker command on changed
+billing code plus the previously unexecuted native/media/browser tail. Original
+1825/1830 results remain historical failed-candidate evidence, not reused Worker
+acceptance. Focused checks are not full release or production verification.
+
+## Full regression dependency and fixture admission
+
+Root and Worker installs retain the existing runtime/toolchain versions while ws
+advances to 8.23.0 and root cross-spawn to 7.1.2. Runtime and development audits
+must both remain clean; do not omit dependencies or reproduce advisory exploits.
+Canvas Voice selection fixtures explicitly disable inherited GITHUB_ACTIONS only
+inside their two synthetic child processes (PR35); the real protected selector
+keeps its Actions API behavior. The Full Worker checkout needs complete history
+because native launcher controls read immutable historical Git fixture blobs.
+The actual test:ci-selection caller rejects a shallow Worker checkout and keeps
+credential persistence disabled. Pages1352's missing-local-evidence rejection
+was correct: publication requires fresh exact-source local release evidence,
+not a weakened importer or old evidence with a renewed timestamp.

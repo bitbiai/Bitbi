@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { CONSUMER_TERMS_VERSION, CREDIT_PACK_PERFORMANCE_CONSENT_VERSION, creditPackPerformanceConsentText } from '../js/shared/consumer-contract.mjs';
 import { persistConsumerContractSnapshot, prepareConsumerContractSnapshot } from '../workers/auth/src/lib/consumer-contracts.js';
 import { CONSUMER_TERMS_CONTENT as HISTORICAL_TERMS } from '../workers/auth/src/lib/consumer-terms-content-2026-10-23.js';
+import { CONSUMER_TERMS_CONTENT as HISTORICAL_PACK_TERMS } from '../workers/auth/src/lib/consumer-terms-content-2026-10-25.js';
 import { sha256Hex } from '../workers/auth/src/lib/tokens.js';
 import { prepareTransactionalMessage } from '../workers/auth/src/lib/transactional-messages.js';
 import { expectNativeRejection } from './helpers/q2-runtime/assertions.mjs';
@@ -11,7 +12,7 @@ import { expectNativeRejection } from './helpers/q2-runtime/assertions.mjs';
 // checkout evidence. All commits, triggers and mail claims use native workerd D1.
 export async function runConsumerContractBillingTests(f,{seed}) {
   const {db,sql,rows,scalar,test}=f;
-  const acceptance={termsVersion:'2026-10-25',locale:'de',termsAccepted:true,earlyStartRequested:true,consentVersion:'consumer-v1'};
+  const acceptance={termsVersion:CONSUMER_TERMS_VERSION,locale:'de',termsAccepted:true,earlyStartRequested:true,consentVersion:'consumer-v1'};
   async function accepted(index) {
     const s=await seed(index);
     await sql('UPDATE billing_member_subscription_checkout_sessions SET metadata_json=? WHERE id=?',JSON.stringify(acceptance),s.id).run();
@@ -94,7 +95,7 @@ async function runPackMailTests(f) {
     const response=await f.control('/consumer-mail',{syntheticDelivery:true,now:new Date(Date.now()+minutes*60_000).toISOString()});
     assert.equal(response.status,200);return response.json();
   };
-  async function acceptedPack(suffix,locale) {
+  async function acceptedPack(suffix,locale,{historical=false,rewrittenTerms=false}={}) {
     const id=`q4-native-pack-${suffix}`,user=id,session=`cs_live_native_pack_${suffix}`,now=new Date().toISOString();
     const acceptance={termsVersion:CONSUMER_TERMS_VERSION,locale,termsAccepted:true,earlyStartRequested:true,
       creditPackPerformanceConsent:true,creditPackConsentVersion:CREDIT_PACK_PERFORMANCE_CONSENT_VERSION,
@@ -103,9 +104,22 @@ async function runPackMailTests(f) {
     await sql(`INSERT INTO billing_member_checkout_sessions(id,provider,provider_mode,provider_checkout_session_id,user_id,credit_pack_id,
       credits,amount_cents,currency,status,idempotency_key_hash,request_fingerprint_hash,authorization_scope,metadata_json,created_at,updated_at)
       VALUES(?,'stripe','live',?,?,'live_credits_5000',5000,999,'eur','created',?,?,'member',?,?,?)`,
-      id,session,user,await sha256Hex(id),await sha256Hex(`request:${id}`),JSON.stringify(acceptance),now,now).run();
-    const snapshot=await persistConsumerContractSnapshot({DB:db},{checkoutId:id,userId:user,scope:'member',acceptance,
-      offer:{id:'live_credits_5000',name:'Starter Credits',credits:5000,amountCents:999,currency:'eur'}});
+      id,session,user,await sha256Hex(id),await sha256Hex(`request:${id}`),JSON.stringify({...acceptance,...(historical?{termsVersion:'2026-10-25'}:{})}),now,now).run();
+    const input={checkoutId:id,userId:user,scope:'member',acceptance,
+      offer:{id:'live_credits_5000',name:'Starter Credits',credits:5000,amountCents:999,currency:'eur'}};
+    let snapshot;
+    if(historical) {
+      // Seed the already accepted immutable record, never a new old-version checkout.
+      snapshot=(await prepareConsumerContractSnapshot({DB:db},input)).snapshot;
+      snapshot.terms=HISTORICAL_PACK_TERMS[locale];snapshot.acceptedAt='2026-10-25T12:00:00.000Z';
+      snapshot.consent.wording.terms=locale==='de'
+        ? 'Ich akzeptiere die BITBI-Nutzungsbedingungen vom 25.10.2026.'
+        : 'I accept the BITBI Terms of Service dated 25 October 2026.';
+      if(rewrittenTerms)snapshot.consent.wording.terms=snapshot.consent.wording.terms.replace('25','24');
+      const json=JSON.stringify(snapshot);
+      await sql('INSERT INTO consumer_contract_snapshots(checkout_id,user_id,checkout_scope,terms_version,locale,snapshot_json,snapshot_hash,accepted_at) VALUES (?,?,?,?,?,?,?,?)',
+        id,user,'member','2026-10-25',locale,json,await sha256Hex(json),snapshot.acceptedAt).run();
+    } else snapshot=await persistConsumerContractSnapshot({DB:db},input);
     provider.customers.set(`cus_native_pack_${suffix}`,{id:`cus_native_pack_${suffix}`,object:'customer',preferred_locales:['de']});
     const payload={id:`evt_native_pack_${suffix}`,object:'event',type:'checkout.session.completed',livemode:true,created:Math.floor(Date.now()/1000),data:{object:{
       id:session,object:'checkout.session',livemode:true,mode:'payment',payment_status:'paid',amount_total:999,currency:'eur',
@@ -132,6 +146,18 @@ async function runPackMailTests(f) {
     const document=JSON.parse((await sql('SELECT document_json FROM consumer_contract_confirmations WHERE checkout_id=?',s.id).first()).document_json);
     assert.equal(provider.paymentRequests.length,1);assert.equal(document.payment.method,'SEPA direct debit');
     assert.equal((await s.deliver()).body.creditGrant.creditsGranted,0);assert.equal(provider.paymentRequests.length,1);assert.equal(await s.grants(),1);
+    for(const locale of ['de','en']) {
+      const wrong=await acceptedPack(`historical-rewritten-${locale}`,locale,{historical:true,rewrittenTerms:true});
+      assert.equal((await wrong.deliver()).status,503);assert.equal(await wrong.grants(),0);
+      assert.equal(await scalar('SELECT COUNT(*) AS value FROM consumer_contract_confirmations WHERE checkout_id=?',wrong.id),0);
+      const old=await acceptedPack(`historical-${locale}`,locale,{historical:true});
+      assert.equal((await old.deliver()).status,202);assert.equal(await old.grants(),1);
+      const row=await sql('SELECT document_json FROM consumer_contract_confirmations WHERE checkout_id=?',old.id).first();
+      const historic=JSON.parse(row.document_json);assert.deepEqual(historic.snapshot,old.snapshot);
+      assert.ok(historic.text.includes(HISTORICAL_PACK_TERMS[locale].text));
+      assert.equal((await old.deliver()).body.creditGrant.creditsGranted,0);assert.equal(await old.grants(),1);
+      assert.deepEqual(await sql('SELECT document_json FROM consumer_contract_confirmations WHERE checkout_id=?',old.id).first(),row);
+    }
   });
   for(const locale of ['de','en'])await test(`q4_consumer_native_${locale}_signed_pack_immediate_mail_ignores_backlog_and_observes_delivery`,async()=>{
     const s=await acceptedPack(`delivered-${locale}`,locale);

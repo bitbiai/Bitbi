@@ -926,6 +926,19 @@ for (const file of [
   assert(workflow.includes("npm run test:homepage-carousel"));
   assert(workflow.includes("npm run test:workers"));
   assert(!workflow.includes("actions/deploy-pages"));
+  const { yaml } = await import('../node_modules/playwright-core/lib/utilsBundle.js');
+  const worker = yaml.parse(workflow).jobs['worker-tests'];
+  const assertHistory = job => {
+    const checkout = job.steps.filter(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.length, 1);
+    assert.equal(checkout[0].with?.['fetch-depth'], 0, 'Worker launcher requires historical Git fixtures');
+    assert.equal(checkout[0].with?.['persist-credentials'], false);
+  };
+  assertHistory(worker);
+  const shallow = structuredClone(worker);
+  delete shallow.steps.find(step => step.uses?.startsWith('actions/checkout@')).with['fetch-depth'];
+  assert.throws(() => assertHistory(shallow), /requires historical Git fixtures/);
+
 }
 
 console.log("CI test selection fixtures passed.");
