@@ -585,166 +585,6 @@ export function rebindLocalCandidate(verified, { run, attempt, receipt }) {
 
 // A failed preflight has no browser/image/product acceptance to inherit. Retain
 // only its unchanged checks; the migration admission and all remaining work run.
-export const MINIMAX_HOSTING_PREFLIGHT=Object.freeze({
-  source:'db16e5589912a3c4a550bdaa9f1ba7c71e5c8741',
-  base:'fb8fea1649b7e4c05fc327beb08fbc1af8dc3b3c',
-  checkpoint:'75c72bfc98b50d5e472087ba38d28d8f951a9c7cd4ffb367a14efeadb3ec7348',
-  failedLog:'3f0df216c61f14c33170a15908702fe7cbb3441e9ea88e003e26364881548538',
-  verifierLog:'4620c17625f1fa81cd3024154eca40f9b6b61a1b04f4701d10f92b8f5fceb23a',
-  fixture:'b2d305f4e756c738e5819acd7a22c8aaf29fdca71a88d08c15b20e67b438ca1a',
-  retain:Object.freeze(Array.from({length:38},(_,i)=>i).filter(i=>![0,4,5,14,16,17,18,19,31,36,37].includes(i))),
-});
-export function minimaxHostingGuardContinuation(command){
-  assert.equal(command,'npm run test:local-release','Unexpected MiniMax hosting guard caller');
-  return command+' -- --minimax-hosting-only';
-}
-function assertMinimaxHostingTree(head,read){
-  const p=MINIMAX_HOSTING_PREFLIGHT;
-  assert.deepEqual(read(['rev-list','--parents','-n','1',head]).toString().trim().split(/\s+/),[head,p.source],'MiniMax hosting requires its direct reviewed successor');
-  const files=read(['diff','--name-only',p.source,head]).toString().trim().split('\n').filter(Boolean);
-  const required=['scripts/test-frontend-review.mjs','scripts/local-release.mjs','scripts/lib/local-release-evidence.mjs','scripts/test-local-release.mjs'];
-  assert(required.every(file=>files.includes(file)),'Missing MiniMax hosting fixture or continuation correction');
-  assert(files.every(file=>[...required,'docs/runbooks/REGRESSION_REGISTER.md'].includes(file)),'MiniMax hosting changed product, schema, workflow, selection or environment');
-  for(const file of files)assert(/^100644 blob [0-9a-f]{40}\t/.test(read(['ls-tree',head,'--',file]).toString()),'Continuation input must remain an ordinary file');
-  assert.equal(sha256(read(['show',`${head}:scripts/test-frontend-review.mjs`])),p.fixture,'Unreviewed MiniMax hosting fixture');
-  const file='scripts/test-local-release.mjs',before=read(['show',`${p.source}:${file}`]).toString(),after=read(['show',`${head}:${file}`]).toString();
-  const entry="if(process.argv.includes('--minimax-hosting-only')) {\n  assert.deepEqual(process.argv.slice(2),['--minimax-hosting-only']);\n  await testMinimaxHostingContinuation();process.exit(0);\n}\n\n";
-  const tail='\nasync function testMinimaxHostingContinuation() {';
-  assert.equal(after.split(entry).length,2,'Missing exact focused MiniMax guard entry');
-  assert.equal(after.split(tail).length,2,'Missing MiniMax continuation counterchecks');
-  assert.equal(after.slice(0,after.indexOf(tail)).replace(entry,''),before,'Previously completed verifier groups changed');
-  assert(after.endsWith('\nawait testMinimaxHostingContinuation();\n'),'MiniMax continuation controls must run in the ordinary entrypoint');
-}
-function minimaxHostingPrefix(bytes,context,read){
-  const p=MINIMAX_HOSTING_PREFLIGHT,old=JSON.parse(bytes),{sha,base,planHash,environment,nativeBrowsers,commands,selection}=context;
-  assertMinimaxHostingTree(sha,read);
-  assert.equal(sha256(bytes),p.checkpoint,'Changed failed MiniMax checkpoint');
-  assert.equal(old.sha,p.source);assert.equal(old.base,p.base);assert.equal(base,p.base);assert.equal(old.status,'failed');
-  assert(!old.preflightContinuation&&!old.preflightProgress&&!old.permissionContinuation&&!old.repair,'Unexpected earlier MiniMax continuation');
-  assert.equal(old.planHash,planHash);assert.equal(old.environment.key,environment.key);assert.equal(old.environment.image,environment.image);
-  assert.deepEqual(old.environment.inputs,environment.inputs,'Changed MiniMax execution inputs');
-  assert.deepEqual(old.environment.resources,environment.resources,'Changed MiniMax resource profile');
-  const stable=value=>Object.fromEntries(Object.entries(value||{}).filter(([key])=>!['reused','preparationMs'].includes(key)));
-  assert.deepEqual(stable(old.nativeBrowsers),stable(nativeBrowsers),'Changed MiniMax native browser identity');
-  const flags=({files,reasons,...rest})=>rest;
-  assert.deepEqual(flags(old.selection),flags(selection),'Changed MiniMax selection');
-  assert.deepEqual(selection.files,read(['diff','--name-only',base,sha]).toString().trim().split('\n').filter(Boolean).sort(),'Incomplete MiniMax unpublished range');
-  assert.equal(commands.length,55,'Changed MiniMax command closure');
-  assert.deepEqual(commands,selectedCommands(old.selection,{GITHUB_SHA:sha,CANDIDATE_BASE:base}),'Changed MiniMax command plan');
-  assert.equal(old.commands.length,39);assert(old.commands.slice(0,38).every(row=>row?.exitCode===0&&!row.reusedFrom&&!row.continuation&&!row.browserContinuation),'Original MiniMax prefix must be genuine fresh passes');
-  assert.equal(old.commands[19].command.name,'Test local release evidence and orchestration');assert.equal(old.commands[19].logHash,p.verifierLog);
-  assert.equal(old.commands[38].command.name,'Check frontend hosting package');assert.equal(old.commands[38].exitCode,1);assert.equal(old.commands[38].logHash,p.failedLog);
-  for(const i of p.retain)assert.deepEqual(old.commands[i].command,commands[i],'Changed retained MiniMax command');
-  return old;
-}
-function verifyMinimaxHostingContinuation(directory,evidence,commands){
-  const p=MINIMAX_HOSTING_PREFLIGHT;
-  assert.deepEqual(evidence.preflightContinuation,{source:p.source,checkpoint:p.checkpoint});
-  assert(!evidence.preflightProgress&&!evidence.permissionContinuation&&!evidence.repair,'Unexpected nested MiniMax reuse');
-  const old=minimaxHostingPrefix(fs.readFileSync(path.join(directory,'reuse/preflight-checkpoint.json')),{...evidence,commands},gitBytes);
-  assert.equal(evidence.startedAt,old.startedAt,'Original MiniMax evidence age must be preserved');
-  for(const [file,hash]of [['preflight-failed.log',p.failedLog],['preflight-guard.log',p.verifierLog]])assert.equal(sha256(fs.readFileSync(path.join(directory,'reuse',file))),hash,'Changed original MiniMax log');
-  assert.equal(evidence.commands.length,commands.length);
-  for(const [i,row]of evidence.commands.entries()){
-    assert.equal(row.exitCode,0);assert.deepEqual(row.command,commands[i]);
-    if(p.retain.includes(i)){
-      assert.deepEqual(row,{...old.commands[i],reusedFrom:p.source},'Changed retained MiniMax execution');
-    }else{
-      assert(!row.reusedFrom&&!row.originalCommand&&!row.browserContinuation,'Affected or unexecuted MiniMax acceptance must run');
-      if(i===19){
-        assert.equal(row.continuation,minimaxHostingGuardContinuation(commands[i].run));
-        const log=fs.readFileSync(path.join(directory,row.log),'utf8');
-        assert(log.includes('MiniMax hosting continuation: exact failed origin, retained logs, current command closure and actual caller/import boundaries verified.'));
-        assert(!log.includes('Local command mapping, no hosted duplicate suites'),'Completed verifier groups repeated');
-      }else assert(!row.continuation,'Unexpected MiniMax command substitution');
-    }
-    assert.equal(sha256(fs.readFileSync(path.join(directory,row.log))),row.logHash,'Changed MiniMax command log');
-  }
-}
-export const MINIMAX_WORKER_PREFLIGHT=Object.freeze({
-  source:'4fe54ef2643368e98425b16996179dccdf7eb895',
-  checkpoint:'ae39c5468165922347d99ecac2be054828f7e7261a441965be35b0d0927c9c10',
-  failedLog:'74d4cce8ffb175f5ea2b71d74cf9a2956f34bbea05b6c216398bb45775d86782',
-  completedGuardLog:'509caf89758c7df342894cfa2ce20e34ee13eae161c747afce50e6a023503694',
-  specs:Object.freeze({
-    'tests/q4-runtime-consumer-billing.mjs':'3295021fa36955d55621bec5ec32144f27447257586df512492cf09c422eff57',
-    'tests/q2-billing-pack.spec.js':'a44bfaaee27161415d40ea14bfe7e283a25c32b56acd7dbd05b9a84d5bab987e',
-    'tests/q4-subscription-legacy.spec.js':'140506e64e99dc692f38572fe1c97bb46b1327c6c488606bd7ee843bce0531a2',
-    'tests/workers.spec.js':'c6ffe57ca379133399d0a99dcf2c66ac84f6fccf2ef1b38da0d9c8f0350e477d',
-    'workers/auth/src/lib/consumer-contracts.js':'e00b0b48c5262b801118b2ab70e5a53decc118cbeb84f44bb9d870ddd408f68c',
-  }),
-  retain:Object.freeze(Array.from({length:43},(_,i)=>i).filter(i=>![0,4,5,14,16,17,18,19,31,36,37,38,42].includes(i))),
-});
-export function assertMinimaxWorkerTree(head,read=gitBytes){
-  const p=MINIMAX_WORKER_PREFLIGHT;assertCanvasPreflightTree(p.source,read,MINIMAX_HOSTING_PREFLIGHT);
-  assert.deepEqual(read(['rev-list','--parents','-n','1',head]).toString().trim().split(/\s+/),[head,p.source],'MiniMax Worker continuation requires the direct reviewed successor');
-  const files=read(['diff','--name-only',p.source,head]).toString().trim().split('\n').filter(Boolean);
-  const allowed=[...Object.keys(p.specs),'scripts/local-release.mjs','scripts/lib/local-release-evidence.mjs','scripts/test-local-release.mjs','docs/runbooks/REGRESSION_REGISTER.md'];
-  assert(files.every(file=>allowed.includes(file)),'MiniMax Worker continuation changed product, schema, discovery or environment');
-  for(const[file,hash]of Object.entries(p.specs)){assert(files.includes(file),'Missing reviewed fixture correction');assert.equal(sha256(read(['show',`${head}:${file}`])),hash,`Unreviewed fixture: ${file}`);}
-  for(const file of files)assert(/^100644 blob [0-9a-f]{40}\t/.test(read(['ls-tree',head,'--',file]).toString()),'Continuation input must remain an ordinary file');
-  const file='scripts/test-local-release.mjs',before=read(['show',`${p.source}:${file}`]).toString(),after=read(['show',`${head}:${file}`]).toString();
-  const entry="if(process.argv.includes('--minimax-worker-only')) {\n  assert.deepEqual(process.argv.slice(2),['--minimax-worker-only']);\n  await testMinimaxWorkerContinuation();process.exit(0);\n}\n\n",tail='\nasync function testMinimaxWorkerContinuation() {';
-  assert.equal(after.split(entry).length,2);assert.equal(after.split(tail).length,2);
-  assert.equal(after.split(tail)[0].replace(entry,''),before,'Already passed verifier assertions changed');
-  assert(after.endsWith('\nawait testMinimaxWorkerContinuation();\n'));
-}
-export function minimaxWorkerPrefix(bytes,current,read=gitBytes){
-  const p=MINIMAX_WORKER_PREFLIGHT,original=JSON.parse(bytes);assertMinimaxWorkerTree(current.sha,read);
-  assert.equal(sha256(bytes),p.checkpoint,'Changed original failed checkpoint');
-  assert.equal(original.sha,p.source);assert.equal(original.status,'failed');assert.equal(original.commands.length,44);
-  assert.deepEqual(original.preflightContinuation,{source:MINIMAX_HOSTING_PREFLIGHT.source,checkpoint:MINIMAX_HOSTING_PREFLIGHT.checkpoint});
-  assert(!original.preflightProgress&&!original.permissionContinuation&&!original.repair);
-  assert(original.commands.slice(0,43).every(row=>row.exitCode===0));
-  for(const[i,row]of original.commands.entries())assert.equal(row.reusedFrom,MINIMAX_HOSTING_PREFLIGHT.retain.includes(i)?MINIMAX_HOSTING_PREFLIGHT.source:undefined,'Unreviewed nested reuse');
-  assert.equal(original.commands[43].exitCode,1);assert.equal(original.commands[43].logHash,p.failedLog);assert.equal(original.commands[19].logHash,p.completedGuardLog);
-  for(const key of ['base','planHash'])assert.equal(original[key],current[key]);
-  for(const key of ['key','image','inputs','resources'])assert.deepEqual(original.environment[key],current.environment[key],'Changed pinned execution environment');
-  assert.equal(original.nativeBrowsers?.key,current.nativeBrowsers?.key);
-  const flags=({files,reasons,...rest})=>rest;assert.deepEqual(flags(original.selection),flags(current.selection));
-  assert.deepEqual(current.selection.files,read(['diff','--name-only',current.base,current.sha]).toString().trim().split('\n').filter(Boolean).sort(),'Incomplete unpublished range');
-  assert.equal(current.commands.length,55);
-  assert.deepEqual(current.commands,selectedCommands(original.selection,{GITHUB_SHA:current.sha,CANDIDATE_BASE:current.base}),'Changed command closure');
-  for(const index of p.retain)assert.deepEqual(original.commands[index].command,current.commands[index]);
-  return original;
-}
-export function verifyMinimaxWorkerOrigin(directory,original){
-  const origin=path.join(directory,'reuse/minimax-hosting-origin');
-  const commands=selectedCommands(original.selection,{GITHUB_SHA:original.sha,CANDIDATE_BASE:original.base});
-  const old=minimaxHostingPrefix(fs.readFileSync(path.join(origin,'reuse/preflight-checkpoint.json')),{...original,commands},gitBytes);
-  assert.equal(sha256(fs.readFileSync(path.join(origin,'reuse/preflight-failed.log'))),MINIMAX_HOSTING_PREFLIGHT.failedLog);
-  assert.equal(sha256(fs.readFileSync(path.join(origin,'reuse/preflight-guard.log'))),MINIMAX_HOSTING_PREFLIGHT.verifierLog);
-  assert.equal(original.startedAt,old.startedAt,'Original acceptance age changed');
-  for(const[i,row]of original.commands.entries()){
-    assert.deepEqual(row.command,commands[i]);assert.equal(sha256(fs.readFileSync(path.join(origin,row.log))),row.logHash);
-    if(MINIMAX_HOSTING_PREFLIGHT.retain.includes(i))assert.deepEqual(row,{...old.commands[i],reusedFrom:old.sha});
-    else{assert(!row.reusedFrom&&!row.browserContinuation);if(i===19)assert.equal(row.continuation,minimaxHostingGuardContinuation(commands[i].run));else assert(!row.continuation);}
-  }
-  const log=fs.readFileSync(path.join(origin,'logs/19.log'));
-  assert.equal(sha256(log),MINIMAX_WORKER_PREFLIGHT.completedGuardLog);
-  assert(log.toString().includes('MiniMax hosting continuation: exact failed origin, retained logs, current command closure and actual caller/import boundaries verified.'));
-}
-export function minimaxWorkerGuard(command){assert.equal(command,'npm run test:local-release');return command+' -- --minimax-worker-only';}
-export function verifyMinimaxWorkerContinuation(directory,evidence,commands){
-  const p=MINIMAX_WORKER_PREFLIGHT;assert.deepEqual(evidence.preflightContinuation,{source:p.source,checkpoint:p.checkpoint});
-  const original=minimaxWorkerPrefix(fs.readFileSync(path.join(directory,'reuse/preflight-checkpoint.json')),{...evidence,commands});
-  verifyMinimaxWorkerOrigin(directory,original);
-  assert.equal(evidence.startedAt,original.startedAt,'Changed original evidence age');
-  assert.equal(evidence.commands.length,commands.length,'Incomplete continued command closure');
-  verifyMinimaxWorkerRecords(directory,evidence,commands,original);
-}
-function verifyMinimaxWorkerRecords(directory,evidence,commands,original){
-  const p=MINIMAX_WORKER_PREFLIGHT;
-  for(const[i,row]of evidence.commands.entries()){
-    if(p.retain.includes(i)){assert.deepEqual(row,{...original.commands[i],reusedFrom:original.commands[i].reusedFrom||p.source},'Retained command identity/hash changed');assert.equal(sha256(fs.readFileSync(path.join(directory,row.log))),row.logHash);}
-    else{assert(!row.reusedFrom&&!row.browserContinuation,'Affected/unexecuted command cannot inherit acceptance');
-      if(i===19){assert.equal(row.continuation,minimaxWorkerGuard(commands[i].run));const log=fs.readFileSync(path.join(directory,row.log),'utf8');assert(log.includes('MiniMax billing continuation: retained command provenance and refreshed full Worker caller verified.'));assert(!log.includes('Local command mapping, no hosted duplicate suites')&&!log.includes('MiniMax hosting continuation: exact failed origin'),'Passed guard groups repeated');}
-      else assert(!row.continuation,'Unreviewed command continuation');
-      assert.equal(row.exitCode,0);assert.deepEqual(row.command,commands[i]);assert.equal(sha256(fs.readFileSync(path.join(directory,row.log))),row.logHash);
-    }
-  }
-}
-
 export const CANVAS_PREFLIGHT=Object.freeze({source:'cc9010a92a52eeeb53355cadfc5b759c2565d924',checkpoint:'b940595d55f417156672bdc6ef06aeb9a6da9df936c0ec3aee6135d265d5186e',guardProgress:'ce2dcf9af4fceab0103b57bc16a5f27c09209f64ea9e577e73612176b768ef27',guardLog:'53b48f35d020611ff8e4a2e48d725322b7a9dc69de1dfb746fd9ea5f8281d66b',retain:[1,4,5,6,7,8,9,10,11,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32]});
 export const EXPORT_PREFLIGHT=Object.freeze({source:'4493221379c9737eb470a4fcfd779fafde0ce132',checkpoint:'03a5e299915592e5886062d1ed70c7cb8a1c9ee8e81a6c569435bc1f6a4e06c7',retain:[1,4,5,6,7,8,9,10,11,13,14]});
 export const EXPORT_NATIVE_PREFLIGHT=Object.freeze({source:'6e237824ececae944aa4eaaaded13b1538b0fcbe',checkpoint:'44630f8495bee813fb782bef88526908dbf72698525f8d597dfd54bc3e4d98f6',guardLog:'5927bab36495253925156015766f104eb7e688c668fcae2eb6c3e62760d446ba',guardProgress:'d049d7cd8fefacdf8349c7990d82356f6473752435790f05a4bf5697fd14a4af',progressRun:'91d76d89ccea8c2caee616e643c60ab192f8d5b0-a16143b4-483a-408f-b91f-3fd16e82faec',retain:[1,4,5,6,7,8,9,10,11,13,14,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32]});
@@ -2059,10 +1899,8 @@ export function canvasExampleBrowserContinuation(command){
   assert.equal(command.split(passed).length,2);assert(command.includes("--grep 'Canvas transition examples'"));
   return command.replace(passed,''); // Pinned decoded-asset pass remains in the archived original log.
 }
-export const canvasPreflightProfile=source=>[MINIMAX_WORKER_PREFLIGHT,MINIMAX_HOSTING_PREFLIGHT,MEDIA_WINDOW_PREFLIGHT,MEDIA_COMPLETION_PREFLIGHT,INCIDENT_BROWSER_PREFLIGHT,INCIDENT_NATIVE_PREFLIGHT,INCIDENT_WORKER_PREFLIGHT,INCIDENT_PREFLIGHT,RELIABILITY_BROWSER_PREFLIGHT,RELIABILITY_NATIVE_PREFLIGHT,RELIABILITY_WORKER_PREFLIGHT,EXPORT_DELIVERY_BROWSER_PREFLIGHT,EXPORT_DELIVERY_SDK_PREFLIGHT,EXPORT_DELIVERY_HOSTING_PREFLIGHT,EXPORT_DELIVERY_DISCOVERY_PREFLIGHT,EXPORT_DELIVERY_SELECTION_PREFLIGHT,EXPORT_DELIVERY_PREFLIGHT,ASSISTANT_BROWSER_PREFLIGHT,ASSISTANT_NATIVE_RATE,ASSISTANT_NATIVE_TAIL,ASSISTANT_NATIVE_PROGRESS,ASSISTANT_NATIVE_PREFLIGHT,ASSISTANT_WORKER_PREFLIGHT,ASSISTANT_PREFLIGHT,SETTLEMENT_BROWSER_PREFLIGHT,SETTLEMENT_NATIVE_PROGRESS,SETTLEMENT_NATIVE_PREFLIGHT,SETTLEMENT_HOSTING_PREFLIGHT,SETTLEMENT_PREFLIGHT,CANVAS_POLICY_NATIVE_PREFLIGHT,CANVAS_POLICY_WORKER_PREFLIGHT,AUTONOMY_BROWSER_PREFLIGHT,AUTONOMY_NATIVE_PREFLIGHT,CANVAS_PREFLIGHT,EXPORT_PREFLIGHT,EXPORT_NATIVE_PREFLIGHT,EXPORT_MEDIA_PREFLIGHT,EXAMPLE_PREFLIGHT,EXAMPLE_BROWSER_PREFLIGHT,MODEL_OPERATION_PREFLIGHT,MODEL_SELECTION_PREFLIGHT,MODEL_WORKFLOW_PREFLIGHT,MODEL_WORKER_PREFLIGHT,MODEL_BROWSER_PREFLIGHT].find(p=>p.source===source)||null;
+export const canvasPreflightProfile=source=>[MEDIA_WINDOW_PREFLIGHT,MEDIA_COMPLETION_PREFLIGHT,INCIDENT_BROWSER_PREFLIGHT,INCIDENT_NATIVE_PREFLIGHT,INCIDENT_WORKER_PREFLIGHT,INCIDENT_PREFLIGHT,RELIABILITY_BROWSER_PREFLIGHT,RELIABILITY_NATIVE_PREFLIGHT,RELIABILITY_WORKER_PREFLIGHT,EXPORT_DELIVERY_BROWSER_PREFLIGHT,EXPORT_DELIVERY_SDK_PREFLIGHT,EXPORT_DELIVERY_HOSTING_PREFLIGHT,EXPORT_DELIVERY_DISCOVERY_PREFLIGHT,EXPORT_DELIVERY_SELECTION_PREFLIGHT,EXPORT_DELIVERY_PREFLIGHT,ASSISTANT_BROWSER_PREFLIGHT,ASSISTANT_NATIVE_RATE,ASSISTANT_NATIVE_TAIL,ASSISTANT_NATIVE_PROGRESS,ASSISTANT_NATIVE_PREFLIGHT,ASSISTANT_WORKER_PREFLIGHT,ASSISTANT_PREFLIGHT,SETTLEMENT_BROWSER_PREFLIGHT,SETTLEMENT_NATIVE_PROGRESS,SETTLEMENT_NATIVE_PREFLIGHT,SETTLEMENT_HOSTING_PREFLIGHT,SETTLEMENT_PREFLIGHT,CANVAS_POLICY_NATIVE_PREFLIGHT,CANVAS_POLICY_WORKER_PREFLIGHT,AUTONOMY_BROWSER_PREFLIGHT,AUTONOMY_NATIVE_PREFLIGHT,CANVAS_PREFLIGHT,EXPORT_PREFLIGHT,EXPORT_NATIVE_PREFLIGHT,EXPORT_MEDIA_PREFLIGHT,EXAMPLE_PREFLIGHT,EXAMPLE_BROWSER_PREFLIGHT,MODEL_OPERATION_PREFLIGHT,MODEL_SELECTION_PREFLIGHT,MODEL_WORKFLOW_PREFLIGHT,MODEL_WORKER_PREFLIGHT,MODEL_BROWSER_PREFLIGHT].find(p=>p.source===source)||null;
 export function assertCanvasPreflightTree(head,read=gitBytes,profile=CANVAS_PREFLIGHT){
-  if(profile===MINIMAX_WORKER_PREFLIGHT)return assertMinimaxWorkerTree(head,read);
-  if(profile===MINIMAX_HOSTING_PREFLIGHT)return assertMinimaxHostingTree(head,read);
   if([MEDIA_WINDOW_PREFLIGHT,MEDIA_COMPLETION_PREFLIGHT].includes(profile))return assertMediaCompletionTree(head,read);
   if(profile===INCIDENT_BROWSER_PREFLIGHT)return assertIncidentBrowserTree(head,read);
   if(profile===INCIDENT_NATIVE_PREFLIGHT)return assertIncidentNativeTree(head,read);
@@ -2401,8 +2239,6 @@ export function verifyWorkspaceGuardUnion(before,after){
 }
 export function canvasPreflightPrefix(bytes,{sha,base,planHash,environment,nativeBrowsers,commands,selection},read=gitBytes){
   const original=JSON.parse(bytes),profile=canvasPreflightProfile(original.sha)||CANVAS_PREFLIGHT;
-  if(profile===MINIMAX_WORKER_PREFLIGHT)return minimaxWorkerPrefix(bytes,{sha,base,planHash,environment,nativeBrowsers,commands,selection},read);
-  if(profile===MINIMAX_HOSTING_PREFLIGHT)return minimaxHostingPrefix(bytes,{sha,base,planHash,environment,nativeBrowsers,commands,selection},read);
   if([MEDIA_WINDOW_PREFLIGHT,MEDIA_COMPLETION_PREFLIGHT].includes(profile))return mediaCompletionPrefix(bytes,{sha,base,planHash,environment,nativeBrowsers,commands,selection},read);
   if(profile===INCIDENT_BROWSER_PREFLIGHT)return incidentBrowserPrefix(bytes,{sha,base,planHash,environment,nativeBrowsers,commands,selection},read);
   if(profile===INCIDENT_NATIVE_PREFLIGHT)return incidentNativePrefix(bytes,{sha,base,planHash,environment,nativeBrowsers,commands,selection},read);
@@ -2520,8 +2356,6 @@ export function verifyExportGuardUnion(before,after){
   assert.equal(new Set(after.map(r=>r.title)).size,after.length);assert(after.every(r=>before.some(old=>old.title===r.title)));
 }
 export function verifyCanvasPreflight(directory,evidence,commands){
-  if(evidence.preflightContinuation?.source===MINIMAX_WORKER_PREFLIGHT.source)return verifyMinimaxWorkerContinuation(directory,evidence,commands);
-  if(evidence.preflightContinuation?.source===MINIMAX_HOSTING_PREFLIGHT.source)return verifyMinimaxHostingContinuation(directory,evidence,commands);
   if([MEDIA_WINDOW_PREFLIGHT.source,MEDIA_COMPLETION_PREFLIGHT.source].includes(evidence.preflightContinuation?.source))return verifyMediaCompletionContinuation(directory,evidence,commands);
   if(evidence.preflightContinuation?.source===INCIDENT_BROWSER_PREFLIGHT.source)return verifyIncidentBrowserContinuation(directory,evidence,commands);
   if(evidence.preflightContinuation?.source===INCIDENT_NATIVE_PREFLIGHT.source)return verifyIncidentNativeContinuation(directory,evidence,commands);

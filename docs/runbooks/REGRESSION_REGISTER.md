@@ -3023,3 +3023,13 @@ The actual test:ci-selection caller rejects a shallow Worker checkout and keeps
 credential persistence disabled. Pages1352's missing-local-evidence rejection
 was correct: publication requires fresh exact-source local release evidence,
 not a weakened importer or old evidence with a renewed timestamp.
+
+Integration of the four local MiniMax commits preserves the hosting fixture and
+historical-consent product/tests, but excludes their two local-only resume
+exceptions. Their source commits were never ancestors of upstream's squash;
+the first integrated preflight therefore correctly rejected the historical
+successor lookup. Those original commits/checkpoints stay preserved locally.
+The current candidate has changed dependency inputs and expired old evidence,
+so it must use fresh acceptance with the upstream verifier. Countercontrols in
+test:local-release reject both unpublished resume source IDs; no old result is
+relabelled and no product, missing-evidence or candidate-byte check is removed.
