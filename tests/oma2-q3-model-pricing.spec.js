@@ -208,7 +208,11 @@ test('pricing conflict preserves editor; a new retail snapshot refreshes existin
   await page.goto(route);const result=await page.evaluate(async()=>{const client=await import('/js/shared/model-pricing-client.js');await client.refreshModelPricing();const {calculateAiVideoCreditCost}=await import('/js/shared/ai-model-pricing.mjs');return {credits:calculateAiVideoCreditCost('minimax/h3',{duration:5,resolution:'768P'}).credits,headers:client.modelPricingRequestHeaders()};});
   expect(result.credits,route).toBe(45);expect(result.headers['X-Bitbi-Tariff-Revision'],route).toBe(activeRevision);
   if(route.includes('/generate-lab/')){await page.locator('[data-media-type=video]').click();await page.locator('#labImageModel').selectOption('minimax/h3');await expect(page.locator('#labCost')).toContainText('45');await page.locator('#labVideoDuration').selectOption('6');await expect(page.locator('#labCost')).toContainText('54');}
-  if(route==='/generate-lab/'){await page.evaluate(async()=>{const api=await import('/js/shared/auth-api.js');return api.apiAiGenerateVideo({model:'minimax/h3',duration:5,resolution:'768P'});});expect(f.calls.find(c=>c.path==='/api/ai/generate-video').revision).toBe(activeRevision);}
+  if(route==='/generate-lab/'){
+   const accept=await require('./helpers/minimax-first-use.cjs')({page,expect,beforeGrant:()=>expect(f.calls.filter(c=>c.path==='/api/ai/generate-video')).toEqual([])});
+   const pending=page.evaluate(async()=>{const api=await import('/js/shared/auth-api.js');return api.apiAiGenerateVideo({model:'minimax/h3',duration:5,resolution:'768P'});});
+   await accept();await pending;expect(f.calls.find(c=>c.path==='/api/ai/generate-video').revision).toBe(activeRevision);
+  }
   if(route==='/canvas/'||route==='/de/canvas/'){
    await page.locator(`.canvas-node[data-node-id="${f.node.id}"]`).click();
    await expect(page.locator('#canvasInspectorBody .canvas-cost-note')).toHaveText(route.startsWith('/de/')?'Geschätzte Credits: 45':'Estimated credits: 45');

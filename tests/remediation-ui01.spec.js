@@ -72,11 +72,15 @@ for (const locale of ['en', 'de']) {
         for (const selector of [
           '.auth-modal__tab[data-tab="login"]', '.auth-modal__tab[data-tab="register"]',
           '#authRegisterForm input[type="email"]', '#authRegisterForm input[type="password"]',
+          '#authMinimaxConsent', '#authRegisterForm .minimax-consent-registration a[href*="profile-settings"]',
+          '#authRegisterForm .minimax-consent-registration a[href*="/legal/"]',
           '#authRegisterForm button[type="submit"]', '.auth-modal__close',
         ]) {
           await page.keyboard.press('Tab');
           await expect(page.locator(selector)).toBeFocused();
         }
+        await expect(page.locator('#authMinimaxConsent')).not.toBeChecked();
+        await expect(page.locator('#authRegisterForm .minimax-consent-registration a[href*="/legal/"]')).toHaveAttribute('href',locale==='de'?'/de/legal/datenschutz.html#minimax-consent':'/legal/privacy.html#minimax-consent');
         if (cycle === 0) await page.keyboard.press('Escape');
         else await close.click();
         await expect(page.locator('.auth-modal__overlay')).not.toHaveClass(/active/);

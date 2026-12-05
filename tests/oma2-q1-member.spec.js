@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const musicConsent = require('./helpers/minimax-first-use.cjs');
 
 // Browser-only regression suite. Every API response is synthetic; external
 // requests are aborted. No Worker imports, credentials, payment/provider calls,
@@ -698,7 +699,10 @@ for(const kind of ['image','music','video'])test(`session preflight shared ${kin
   expect((await page.evaluate(()=>window.firstPreflight)).code).toBe('sessionUnavailable');
   expect(reads).toBe(2);expect(posts).toBe(0);
   await page.unroute('**/api/me');
-  const result=await page.evaluate(()=>window.preflightInvoke());
+  const accept=kind==='music'?await musicConsent({page,expect,beforeGrant:()=>expect(posts).toBe(0)}):null;
+  const recovered=page.evaluate(()=>window.preflightInvoke());
+  if(accept)await accept();
+  const result=await recovered;
   expect(result.status).toBe(503);expect(result.phase).toBeUndefined();expect(posts).toBe(1);
 });
 
@@ -749,7 +753,9 @@ for(const language of ['en','de'])for(const kind of ['image','music','video'])te
   await expect(prompt).toHaveValue('Preserved shared prompt');
   expect(reads).toBe(2);expect(posts).toBe(0);
   state.onMe=async()=>{reads++;return null;};
-  await button.click();await expect(message).toContainText('Synthetic admission rejection');
+  const accept=kind==='music'?await musicConsent({page,expect,locale:language,beforeGrant:()=>expect(posts).toBe(0)}):null;
+  await button.click();if(accept)await accept();
+  await expect(message).toContainText('Synthetic admission rejection');
   expect(reads).toBe(3);expect(posts).toBe(1);
 });
 
@@ -910,7 +916,9 @@ for (const kind of ['image', 'music', 'video']) {
         durable: true, headers: { 'Idempotency-Key': 'legacy-caller-key' },
       });
     }, kind);
-    expect((await invoke()).ok).toBe(false);
+    const accept=kind==='music'?await musicConsent({page,expect,beforeGrant:()=>expect(requests).toEqual([])}):null;
+    const initial=invoke();if(accept)await accept();
+    expect((await initial).ok).toBe(false);
     const stored = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('bitbi-generation:'))));
     expect(Object.keys(stored)).toHaveLength(1);
     expect(Object.keys(stored)[0]).toMatch(/^bitbi-generation:[0-9a-f]{64}$/);

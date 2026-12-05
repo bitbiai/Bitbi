@@ -192,11 +192,25 @@ exports.audioUi=async({page,expect,locale,browserName,mockSharedAuth,createCanva
       expect(exports).toHaveLength(2);
     }
     await open(f.first.id);
+    // Adding each reference requires the independently displayed assurance;
+    // cancelling must preserve the existing typed asset and make no provider call.
+    const assurance=page.getByRole('dialog').filter({has:page.locator('[data-minimax-reference-assurance]')});
+    const approveReference=async()=>{
+      const checkbox=assurance.locator('[data-minimax-reference-assurance]');
+      const add=assurance.getByRole('button',{name:de?'Referenz hinzufügen':'Add reference',exact:true});
+      await expect(checkbox).not.toBeChecked();await expect(add).toBeDisabled();
+      await checkbox.check();await add.click();await expect(assurance).toHaveCount(0);
+    };
     await inspector.locator('input[type=file]').setInputFiles(path.join(__dirname,'../fixtures/media/h3-frame.png'));
+    await assurance.getByRole('button',{name:de?'Nicht jetzt':'Not now',exact:true}).click();
+    await expect(inspector.locator('.canvas-asset-type')).toHaveText('Video');expect(f.calls).toHaveLength(0);
+    await inspector.locator('input[type=file]').setInputFiles(path.join(__dirname,'../fixtures/media/h3-frame.png'));
+    await approveReference();
     await expect(inspector.locator('.canvas-asset-type')).toHaveText(de?'Bild':'Image');await expect(sound).toHaveCount(0);
     await expect(inspector.locator('.canvas-output img')).toBeVisible();
     await page.reload();await open(f.first.id);await expect(inspector.locator('.canvas-asset-type')).toHaveText(de?'Bild':'Image');
     await inspector.locator('input[type=file]').setInputFiles(path.join(__dirname,'../fixtures/media/member-music.mp3'));
+    await approveReference();
     await expect(inspector.locator('.canvas-asset-type')).toHaveText(de?'Musik':'Music');await expect(sound).toHaveCount(0);
     await expect(inspector.locator('.canvas-output audio')).toBeVisible();
     expect(f.calls).toHaveLength(0);expect(errors).toEqual([]);
