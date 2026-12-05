@@ -75,8 +75,8 @@ exports.audioUi=async({page,expect,locale,browserName,mockSharedAuth,createCanva
   const musicOn=()=>sound.getByRole('checkbox',{name:de?'Musik als Hintergrund hinzufügen':'Add music as background',exact:true});
   const nodeVideo=()=>inspector.locator('.canvas-output > video');
   const signalSamples=[];
-  const signal=async()=>{const sample=await page.evaluate(()=>{
-    const source=window.canvasAudioMeters.filter(x=>x.input&&x.context.state==='running').at(-1),dest=window.canvasAudioMeters.find(x=>x.context===source?.context&&x.output);
+  const signal=async(target=nodeVideo())=>{const sample=await target.evaluate(video=>{
+    const source=window.canvasAudioMeters.find(x=>x.input&&x.video===video&&x.context.state==='running'),dest=window.canvasAudioMeters.find(x=>x.context===source?.context&&x.output);
     if(!source||!dest)return {input:0,original:0,music:0};
     const read=meter=>{const pcm=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(pcm);return pcm;};
     const input=read(source.input),output=read(dest.output);
@@ -143,22 +143,22 @@ exports.audioUi=async({page,expect,locale,browserName,mockSharedAuth,createCanva
         await result.evaluate(v=>{v.currentTime=10;});
         // Wait for one paired decoded window after the seek; the old segment's
         // unity window must not satisfy just the lower half of the gain bound.
-        await expect.poll(async()=>withinGain(await signal(),.24,.36)).toBe(true);
+        await expect.poll(async()=>withinGain(await signal(result),.24,.36)).toBe(true);
         await result.evaluate(v=>{v.currentTime=27;});
-        await expect.poll(async()=>withinGain(await signal(),.52,.68)).toBe(true);
+        await expect.poll(async()=>withinGain(await signal(result),.52,.68)).toBe(true);
         // Linux WebKit's MediaElementSource seek can jump about one second
         // before the paired analyser settles (also reproduced without our mixer).
         // Start before the fade and observe the same 24–24.6 s window at normal
         // speed; silence, stale gain, deadline and all export bounds stay rejected.
         await result.evaluate(v=>{v.playbackRate=1;v.currentTime=23;});
-        await expect.poll(async()=>withinFade(await signal()),{intervals:[25]}).toBe(true);
+        await expect.poll(async()=>withinFade(await signal(result)),{intervals:[25]}).toBe(true);
         await result.evaluate(v=>{v.pause();v.playbackRate=1;v.currentTime=26;});
         await originalOn().uncheck();await musicOn().check();
         expect(await result.evaluate(v=>v.paused)).toBe(true);
         await sound.getByRole('button',{name:de?'Vorschau mit Musik':'Preview with music',exact:true}).click();
         await result.scrollIntoViewIfNeeded();await expect(result).toBeInViewport();
-        await expect.poll(async()=>(await signal()).music).toBeGreaterThan(.035);
-        await expect.poll(async()=>(await signal()).original).toBeLessThan(.005);
+        await expect.poll(async()=>(await signal(result)).music).toBeGreaterThan(.035);
+        await expect.poll(async()=>(await signal(result)).original).toBeLessThan(.005);
         await originalOn().check();await musicOn().uncheck();
         await sound.getByRole('button',{name:de?'Zurück zum erstellten Video':'Return to completed video',exact:true}).click();
         expect(exports).toHaveLength(1);
@@ -173,6 +173,14 @@ exports.audioUi=async({page,expect,locale,browserName,mockSharedAuth,createCanva
       await nodeVideo().scrollIntoViewIfNeeded();await expect(nodeVideo()).toBeInViewport();
       await nodeVideo().evaluate(v=>{void v.play().catch(error=>{if(error.name!=='AbortError')throw error;});});
       await expect.poll(async()=>(await signal()).input).toBeGreaterThan(.05);
+      // A loud registered player must not satisfy an unrelated player's oracle.
+      // This runs after both real exports, with aggregate and node meters alive.
+      await page.evaluate(()=>{const video=document.createElement('video');video.dataset.canvasAudioUnregistered='';document.body.append(video);});
+      try {
+        const unrelated=await signal(page.locator('[data-canvas-audio-unregistered]'));
+        expect(unrelated).toMatchObject({input:0,original:0,music:0});
+        expect(withinGain(unrelated,.24,.36)).toBe(false);expect(musicWithMutedOriginal(unrelated)).toBe(false);
+      } finally {await page.locator('[data-canvas-audio-unregistered]').evaluate(v=>v.remove());}
       await nodeVideo().evaluate(v=>{v.currentTime=3.5;});
       await expect.poll(async()=>(await signal()).music).toBeGreaterThan(.035);
       await originalOn().uncheck();
