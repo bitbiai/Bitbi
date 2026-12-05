@@ -5,6 +5,9 @@ for (const locale of ['en', 'de']) test(`Canvas workspace clarity ${locale}: pro
   await require('./helpers/canvas-workspace-ux-ui.cjs').workspace({page, expect, locale, info, mockSharedAuth, createCanvasApiMock});
 });
 const {openCanvasSettings} = require('./helpers/canvas-inspector-actions.cjs');
+test('Canvas notifications: pending delivery cannot start a catch-up read during unload',async({page},info)=>{
+  await require('./helpers/canvas-notification-unload-ui.cjs')({page,expect,info});
+});
 for(const locale of ['en','de'])test(`Canvas media models ${locale}: persisted limits and safe configuration`,async({page},info)=>{
     await require('./helpers/canvas-media-policy-ui.cjs')({page,expect,locale,info,mockSharedAuth,createCanvasApiMock});
 });

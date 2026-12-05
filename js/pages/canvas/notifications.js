@@ -235,7 +235,8 @@ export function createCanvasNotifications({button,panel,german,getProject=()=>nu
     window.addEventListener('online',()=>{failures=0;readBlocked=false;void observe();});window.addEventListener('offline',()=>{status.textContent=copy.offline;});
     // Navigation may cancel WebKit reads before pagehide; do not persist that
     // expected abort as an outage. A declined navigation keeps normal polling.
-    window.addEventListener('beforeunload',()=>{controller?.abort();reading=false;schedule();});
+    // A pending local delivery must not launch its queued read during unload.
+    window.addEventListener('beforeunload',()=>{catchUp=false;controller?.abort();reading=false;schedule();});
     window.addEventListener('pagehide',()=>{suspended=true;controller?.abort();reading=false;clearTimeout(timer);clearTimeout(readTimer);presented.clear();observer.disconnect();});
     window.addEventListener('pageshow',()=>{suspended=false;paint();void observe();});
     document.addEventListener('bitbi:auth-change',event=>{const auth=event.detail||getAuthState();if(auth.sessionConfirmed){const next=auth.loggedIn?auth.user?.id||null:null;if(!next||actor&&actor!==next||viewer&&viewer!==next){reset();active=Boolean(next);}actor=next;if(active)void observe();}});

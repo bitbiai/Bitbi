@@ -146,10 +146,11 @@ exports.audioUi=async({page,expect,locale,browserName,mockSharedAuth,createCanva
         await expect.poll(async()=>withinGain(await signal(),.24,.36)).toBe(true);
         await result.evaluate(v=>{v.currentTime=27;});
         await expect.poll(async()=>withinGain(await signal(),.52,.68)).toBe(true);
-        // At .1 speed native WebKit emits sparse/zero 1 kHz windows. Observe the
-        // real fade at ordinary speed with usable paired input, without extending
-        // its media-time window, gain threshold or assertion deadline.
-        await result.evaluate(v=>{v.playbackRate=1;v.currentTime=24;});
+        // Linux WebKit's MediaElementSource seek can jump about one second
+        // before the paired analyser settles (also reproduced without our mixer).
+        // Start before the fade and observe the same 24–24.6 s window at normal
+        // speed; silence, stale gain, deadline and all export bounds stay rejected.
+        await result.evaluate(v=>{v.playbackRate=1;v.currentTime=23;});
         await expect.poll(async()=>withinFade(await signal()),{intervals:[25]}).toBe(true);
         await result.evaluate(v=>{v.pause();v.playbackRate=1;v.currentTime=26;});
         await originalOn().uncheck();await musicOn().check();

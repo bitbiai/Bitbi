@@ -150,7 +150,12 @@ module.exports=({expect,mockSharedAuth,createCanvasApiMock},locale)=>async({page
   await pause().click();const at=await video.evaluate(v=>v.currentTime);await expect.poll(()=>video.evaluate(v=>v.paused)).toBe(true);
   const select=sound.getByRole('combobox',{name:locale==='de'?'Musikquelle':'Music source',exact:true});
   await select.selectOption(second);expect(await video.evaluate(v=>v.paused)).toBe(true);await select.selectOption(mid);expect(await video.evaluate(v=>v.paused)).toBe(true);
-  await video.evaluate(v=>{v.currentTime=3.4;});await start().click();await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeGreaterThan(3.5);
+  // Linux WebKit can stall an offscreen media source during seek/resume;
+  // scrolling afterward does not recover it. Keep the actual player visible
+  // before the transition and activate the real control without scrolling away.
+  await video.scrollIntoViewIfNeeded();await expect(video).toBeInViewport();
+  await video.evaluate(v=>{v.currentTime=3.4;});await start().focus({preventScroll:true});await page.keyboard.press('Enter');
+  await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeGreaterThan(3.5);
   try {await expect.poll(async()=>(await meter()).music).toBeGreaterThan(.06);} // past the short-track loop boundary
   catch(error){await info.attach('seek-audio-state',{body:JSON.stringify(await page.evaluate(()=>({trace:window.auditionTrace,video:[...document.querySelectorAll('.canvas-full-video video')].map(v=>({time:v.currentTime,duration:v.duration,ready:v.readyState,seeking:v.seeking,paused:v.paused,rate:v.playbackRate})),context:window.auditionContexts.at(-1).context.state}))),contentType:'application/json'});throw error;}
   await video.evaluate(v=>v.dispatchEvent(new Event('waiting')));await expect.poll(async()=>(await meter()).music).toBeLessThan(.003);
