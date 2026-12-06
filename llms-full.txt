@@ -1,0 +1,79 @@
+# BITBI
+
+> Create AI images, videos and music in one place. Use Generate Lab and Canvas, explore the AI gallery and Sound Lab, and pick from top AI models.
+
+This file restates public copy from the BITBI website. It does not add offers, model lists, or legal terms that are not on those pages.
+
+BITBI is published at https://bitbi.ai by BITBI Studio. The site describes itself as a place to create AI images, videos, and music, using Generate Lab and Canvas, an AI gallery, and Sound Lab. The English homepage title is "BITBI | AI Image, Video & Music Generator". The German homepage title is "BITBI | KI-Bilder, Videos & Musik erstellen".
+
+BITBI at bitbi.ai is not bitbi.io and not botbi. Those are different products.
+
+Public pages may be crawled and used for AI search, answers, and model training. Paths under /api/, /admin/, /account/, and /de/account/ are disallowed in robots.txt. /cdn-cgi/ is also disallowed.
+
+## Languages
+
+- English is the default language. Canonical home: https://bitbi.ai/
+- German pages are under /de/. Canonical home: https://bitbi.ai/de/
+- Home and pricing publish hreflang alternates for en, de, and x-default. x-default points at the English URL.
+
+## Indexable pages
+
+These pages ask crawlers to index them and are listed in https://bitbi.ai/sitemap.xml:
+
+- https://bitbi.ai/
+- https://bitbi.ai/de/
+- https://bitbi.ai/pricing.html
+- https://bitbi.ai/de/pricing.html
+
+Other public HTML pages currently set robots to noindex. They stay out of the sitemap. Their meta robots tags are unchanged.
+
+## Workspaces named on the public site
+
+- Generate Lab is described as BITBI's desktop-optimized member creation workspace for image, video, and music generation. English: https://bitbi.ai/generate-lab/ German: https://bitbi.ai/de/generate-lab/
+- Canvas is described as a place to build and run visual AI workflows. The English page title is "BITBI Canvas | Visual AI Workflows". English: https://bitbi.ai/canvas/ German: https://bitbi.ai/de/canvas/
+- The homepage has three sections: AI Creations Gallery (https://bitbi.ai/#gallery), Video Creations (https://bitbi.ai/#video-creations), and Sound Lab (https://bitbi.ai/#soundlab). Sound Lab includes explore and a text-to-music create surface.
+- The pricing page says members can continue to Generate Lab, save outputs to the Assets Manager, and review account-bound credits in the workspace. Account URLs are not listed here because robots.txt disallows them.
+
+Generate Lab and Canvas pages are reachable and allowed in robots.txt. They send `noindex, nofollow`.
+
+## Plans and credits
+
+Source: https://bitbi.ai/pricing.html and https://bitbi.ai/de/pricing.html. The hero line is "Flexible credits for image, video, music, and asset generation." Structured data on both pages uses EUR. Displayed euro amounts use a decimal comma on the German page.
+
+- Free account: 0 EUR. Copy: create an account before checkout, generation, or saving. Included: profile and recovery access, saved workspace context, and no paid credits. Verified accounts are topped up to 10 free credits each day, and those daily credits do not accumulate.
+- BITBI Pro: monthly membership, structured price 9.99 EUR per month. Copy: separate subscription credits and expanded Asset Manager storage. Included: 6000 credits each month, 5 GB Asset Manager storage, subscription credits topped up to 6000 each month, no accumulation beyond the monthly allowance, one-time purchased credits remaining separate and additional, and Stripe checkout as described on the page.
+- Starter Credits: 5000 prepaid credits, structured price 9.99 EUR, one-time payment. Copy on the English page: for first experiments, image generations, and smaller creative sessions. No subscription or renewal.
+- Creator Credits: 12000 prepaid credits, structured price 19.99 EUR, one-time payment. Copy on the English page: more room for high-quality images, video tests, music creation, and reference-based workflows. The English card calls this the best current value per credit.
+
+## Contact and legal pages
+
+Imprint (English and German), according to the published imprint pages:
+
+- Stefan van Ark
+- Schwarzwaldstraße 20
+- 78647 Trossingen
+- Germany
+- Email: bit@bitbi.ai
+- English imprint: https://bitbi.ai/legal/imprint.html
+- German imprint: https://bitbi.ai/de/legal/imprint.html
+
+The homepage has a contact form at https://bitbi.ai/#contact. The form says submission is processed via Cloudflare and Resend, with details in the privacy policy.
+
+The public X profile linked from the site is https://x.com/bitbi_ai (@bitbi_ai).
+
+Other published legal pages, all currently noindex:
+
+- Privacy: https://bitbi.ai/legal/privacy.html
+- German privacy: https://bitbi.ai/de/legal/datenschutz.html
+- Terms: https://bitbi.ai/legal/terms.html
+- German terms: https://bitbi.ai/de/legal/terms.html
+- Withdrawal: https://bitbi.ai/legal/withdrawal.html
+- German withdrawal: https://bitbi.ai/de/legal/widerruf.html
+- Cancellation: https://bitbi.ai/legal/cancellation.html
+- German cancellation: https://bitbi.ai/de/legal/kuendigung.html
+
+## Also
+
+- Short profile: https://bitbi.ai/llms.txt
+- Sitemap: https://bitbi.ai/sitemap.xml
+- robots.txt: https://bitbi.ai/robots.txt
