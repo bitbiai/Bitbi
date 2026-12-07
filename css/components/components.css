@@ -2258,12 +2258,15 @@
         inset-inline: 0;
         z-index: 99999;
         padding: var(--space-4);
+        padding-bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px));
         pointer-events: none;
     }
 
     .cookie-banner__card {
         max-inline-size: 680px;
+        max-block-size: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
         margin-inline: auto;
+        overflow: auto;
         background: rgba(13, 27, 42, 0.97);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
@@ -2350,33 +2353,47 @@
     }
 
     .cookie-banner__actions {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: var(--space-2);
     }
 
     .cookie-banner__btn {
-        flex: 1;
-        min-inline-size: 120px;
-        padding: 9px var(--space-4);
+        min-inline-size: 0;
+        min-block-size: 44px;
+        padding: 12px var(--space-4);
         border-radius: var(--radius-md);
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.2;
         cursor: pointer;
         transition: all 0.2s var(--ease-default);
     }
 
+    .cookie-banner__btn--choice,
     .cookie-banner__btn--accept {
-        border: none;
+        border: 1px solid rgba(0, 240, 255, 0.45);
         background: rgba(0, 240, 255, 0.12);
-        color: var(--color-cyan);
+        color: var(--color-cyan, #00F0FF);
         font-weight: 600;
+    }
+
+    .cookie-banner__btn--choice:focus-visible,
+    .cookie-banner__btn--accept:focus-visible {
+        outline: 2px solid var(--color-cyan, #00F0FF);
+        outline-offset: 2px;
     }
 
     .cookie-banner__btn--secondary {
         border: 1px solid rgba(255, 255, 255, 0.08);
         background: transparent;
         color: rgba(255, 255, 255, 0.5);
+    }
+
+    .site-footer--cookie-choice {
+        padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px));
+        text-align: center;
     }
 
     /* ── Imprint-specific ── */

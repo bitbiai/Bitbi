@@ -12,13 +12,7 @@ async function seedCookieConsent(page) {
   await page.addInitScript(() => {
     localStorage.setItem(
       'bitbi_cookie_consent',
-      JSON.stringify({
-        v: '1',
-        ts: Date.now(),
-        necessary: true,
-        analytics: false,
-        marketing: false,
-      }),
+      JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }),
     );
   });
 }

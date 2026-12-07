@@ -25,7 +25,7 @@ async function setup(page, baseURL, observed, order, primary = null) {
     if (response.abort) return route.abort('failed');
     return route.fulfill({ status: response.status || 200, contentType: response.contentType || 'application/json', body: response.rawBody || JSON.stringify(response.body) });
   });
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false })));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   await page.goto('/admin/index.html'); await Promise.all([started.header.promise, started.admin.promise]);
   if (order === 'header-first') {
     headerGate.resolve();

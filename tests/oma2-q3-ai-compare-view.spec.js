@@ -40,7 +40,7 @@ async function openCompare(page, baseURL, { authGate = null } = {}) {
     }
     return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   });
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false })));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   await page.goto('/admin/index.html#ai-lab', { waitUntil: 'domcontentloaded' });
   if (authGate) {
     await expect.poll(() => authRequested).toBe(true);

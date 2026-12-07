@@ -18,6 +18,7 @@ import {
     isGenerateLabContextActive,
 } from './generate-lab-context.js?v=__ASSET_VERSION__';
 import { initLocaleSwitcher, localeText, localizedHref } from './locale.js?v=__ASSET_VERSION__';
+import { initCookieConsent } from './cookie-consent.js?v=__ASSET_VERSION__';
 
 const HOME_CATEGORY_NAV_STATE_KEY = 'bitbi:pending-home-category';
 const HOME_DESKTOP_HOVER_MEDIA = '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
@@ -312,4 +313,5 @@ export function initSiteHeader(options = {}) {
         .catch(e => console.warn('auth:', e));
 
     if (generateLabContext) applyGenerateLabReturnLinks(document);
+    try { initCookieConsent(); } catch (error) { console.warn('cookieConsent:', error); }
 }

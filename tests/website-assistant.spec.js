@@ -24,7 +24,7 @@ async function fixtures(page, options = {}) {
     const requests = [], configs = [], unexpected = [];
     let currentConfig = options.config;
     await page.addInitScript(() => {
-        localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false }));
+        localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }));
     });
     await page.route('**/api/**', async route => {
         const request = route.request(), url = new URL(request.url());
@@ -338,7 +338,7 @@ for (const language of languages) {
         // Only these loopback test-server requests opt into synthetic admission.
         // The browser still uses its actual same-origin fetch and streaming code.
         await page.route('**/api/public/assistant/**', route => route.continue({ headers: { ...route.request().headers(), ...headers } }));
-        await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false })));
+        await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
         await page.goto(`${language.prefix}/pricing.html`);
         await page.getByRole('button', { name: language.open }).press('Enter');
         // Match the existing Help keyboard contract: the scheduled initial

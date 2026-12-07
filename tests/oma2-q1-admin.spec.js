@@ -28,7 +28,7 @@ async function setup(page, baseURL, handler = () => null) {
     return route.fulfill({ status: result.status, contentType: 'application/json', body: JSON.stringify(result.body) });
   });
   await page.addInitScript(() => {
-    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false }));
+    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }));
   });
   return unexpected;
 }

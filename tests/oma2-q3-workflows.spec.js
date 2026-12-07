@@ -86,7 +86,7 @@ async function fixture(page, baseURL, { storageError = false } = {}) {
     if (path === '/api/admin/homepage/hero-videos/derivatives') return reply(route, { data: { derivatives: [] } });
     observed.unexpected.push(req.method() + ':' + path); return reply(route, { error: 'Unconfigured synthetic read' }, 503);
   });
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false })));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   return observed;
 }
 async function open(page, hash) {

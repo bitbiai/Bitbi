@@ -194,6 +194,7 @@ test('disclosures distinguish dated register observations, unconfirmed account c
 
 test('analytics and retention disclosures do not turn missing proof into opt-out or erasure promises', () => {
   const english = visibleText(pages['legal/privacy.html']);
+  assert.match(english, /inserts this beacon only after you choose Agree for Analytics/);
   assert.match(english, /does not reliably prevent this analytics activity/);
   assert.match(english, /Those test requests were intercepted before transmission/);
   assert.match(english, /prove neither acceptance nor storage by Cloudflare/);
@@ -201,7 +202,13 @@ test('analytics and retention disclosures do not turn missing proof into opt-out
   assert.match(english, /archiv/i);
   assert.match(english, /bitbi_home_scroll_restore_v2/);
   const german = visibleText(pages['de/legal/datenschutz.html']);
+  assert.match(german, /fügt dieses Beacon nur nach Zustimmung für Analyse ein/);
   assert.match(german, /verhindert diese Analyse nicht zuverlässig/);
+  assert.match(pages['legal/privacy.html'], /id="analytics-measurement"/);
+  for (const file of ['de/legal/datenschutz.html', 'de/legal/privacy.html', 'legal/datenschutz.html']) {
+    assert.match(pages[file], /id="analytics-measurement"/);
+    assert.match(pages[file], /nur nach Zustimmung für Analyse/);
+  }
   assert.match(german, /Testanfragen wurden vor dem Versand abgefangen/);
   assert.match(german, /weder ihre Annahme noch ihre Speicherung durch Cloudflare belegt/);
   assert.match(german, /90 Tage/);

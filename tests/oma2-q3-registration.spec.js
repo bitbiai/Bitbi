@@ -22,7 +22,7 @@ async function fixture(page, baseURL, handler) {
     if (result.abort) return route.abort('failed');
     return route.fulfill({ status: result.status || 200, contentType: 'application/json', body: JSON.stringify({ ok: true, ...result.body }) });
   });
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false })));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   page.on('dialog', dialog => dialog.accept());
   await page.goto('/admin/index.html#registration-settings');
   await expect(page.locator('#registrationAvailabilityPanel')).toBeVisible();

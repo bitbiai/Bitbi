@@ -6,15 +6,10 @@ async function visit(page, locale, pathname, consent) {
   const state = await fixture(page);
   await page.goto(`${locale === 'de' ? '/de' : ''}${pathname}`);
   await expect(page.locator('.auth-modal__overlay')).toBeAttached();
-  if (consent === 'not-applicable') {
-    // Pricing uses the shared header but does not initialize the homepage banner.
+  await expect(page.locator('#cookieBanner')).toBeVisible();
+  if (consent === 'dismissed') {
+    await page.locator('#ckRejectAll').click();
     await expect(page.locator('#cookieBanner')).toHaveCount(0);
-  } else {
-    await expect(page.locator('#cookieBanner')).toBeVisible();
-    if (consent === 'dismissed') {
-      await page.locator('#ckRejectAll').click();
-      await expect(page.locator('#cookieBanner')).toHaveCount(0);
-    }
   }
   return state;
 }
@@ -99,7 +94,7 @@ for (const locale of ['en', 'de']) {
     }
 
     test('shared pricing header hands login focus back to visible menu control', async ({ page }) => {
-      const state = await visit(page, locale, '/pricing.html', 'not-applicable');
+      const state = await visit(page, locale, '/pricing.html', 'dismissed');
       await openMobileLogin(page);
       await settledHandoff(page);
       await closeLogin(page);

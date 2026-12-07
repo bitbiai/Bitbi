@@ -53,6 +53,7 @@ html:is([data-theme="light"],[data-theme="soft"]) :where(a,button,input,select,t
 html:is([data-theme="light"],[data-theme="soft"]) ::selection { background: #bce2e0; color: #172b3a; }
 html:is([data-theme="light"],[data-theme="soft"]) :where(.btn-primary,.btn-submit,.auth-submit,.skip-link) { background: var(--theme-accent); border-color: var(--theme-accent); color: var(--theme-on-accent); }
 html:is([data-theme="light"],[data-theme="soft"]) :where(.btn-secondary,.btn-action,.btn-ghost,.auth-tab,.help-menu__close,.models-overlay__close,.cookie-banner__btn--secondary) { background: var(--theme-raised); border-color: var(--theme-line-strong); color: var(--theme-ink); }
+html:is([data-theme="light"],[data-theme="soft"]) :where(.cookie-banner__btn--choice,.cookie-banner__btn--accept) { background: var(--theme-ink); color: var(--theme-surface); border: 1px solid var(--theme-ink); font-weight: 600; }
 html:is([data-theme="light"],[data-theme="soft"]) :where(.btn-secondary,.btn-action,.btn-ghost,.help-menu__close,.models-overlay__close):hover { background: var(--theme-accent-soft); color: var(--theme-accent); }
 html:is([data-theme="light"],[data-theme="soft"]) :where(.btn-action--danger,.auth-message--error) { color: var(--theme-danger); border-color: #dca4aa; background: var(--theme-danger-soft); }
 html:is([data-theme="light"],[data-theme="soft"]) :where(.auth-modal__backdrop,.models-overlay__backdrop,.generate-lab-assets-overlay__backdrop,.generate-lab-reference-source__backdrop) { background: var(--theme-scrim); }

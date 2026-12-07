@@ -1904,7 +1904,7 @@ test.describe('Populated homepage carousel', () => {
 
 async function withNewsLayout(page,info,locale,scenario) {
   await page.setViewportSize({ width: 1728, height: 1117 });
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({v:'1',ts:Date.now(),necessary:true,analytics:false,marketing:false})));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   await routePopulatedHomepage(page);
   await page.route('**/api/me', r => r.fulfill({contentType:'application/json',body:JSON.stringify({loggedIn:true,user:{id:'news-fixture',email:'news@example.invalid',role:'user'}})}));
   let requests = 0, releaseImage;

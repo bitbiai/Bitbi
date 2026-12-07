@@ -405,7 +405,7 @@ test('Canvas music native HTTP control decodes and plays MP3 and Opus, rejects i
 
 for(const locale of ['en','de']) for(const width of [1440,390]) test(`Canvas member music Generate Lab ${locale} ${width}: ElevenLabs prompt/plan, pricing and MP3/Opus`,async({page},info)=>{
   await page.setViewportSize({width,height:900});const calls=[];
-  await page.addInitScript(()=>localStorage.setItem('bitbi_cookie_consent',JSON.stringify({v:'1',necessary:true,analytics:false,marketing:false})));
+  await page.addInitScript(()=>localStorage.setItem('bitbi_cookie_consent',JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   await page.route('**/api/**',async route=>{
     const url=new URL(route.request().url());
     if(url.pathname==='/api/me') return route.fulfill({json:{loggedIn:true,user:{id:'music-browser',email:'music@example.invalid',role:locale==='de'?'admin':'user'}}});
@@ -1654,7 +1654,7 @@ async function prepareCanvasAssetPicker(page, { locale = 'en', foldersReady = nu
     thumb_url: `/api/ai/images/${asset.id}/thumb`, poster_url: `/api/ai/text-assets/${asset.id}/poster`,
   }));
   const requests = [], assignments = [];
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({v:'1',ts:Date.now(),necessary:true,analytics:false,marketing:false})));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
     requests.push({ path: url.pathname, search: url.search, method: route.request().method() });

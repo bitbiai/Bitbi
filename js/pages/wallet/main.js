@@ -5,6 +5,9 @@
    ============================================================ */
 
 import { localizedHref } from '../../shared/locale.js?v=__ASSET_VERSION__';
+import { initCookieConsent } from '../../shared/cookie-consent.js?v=__ASSET_VERSION__';
+
+try { initCookieConsent(); } catch (error) { console.warn(error); }
 
 const target = new URL(localizedHref('/'), window.location.origin);
 target.hash = 'wallet-workspace';

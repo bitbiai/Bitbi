@@ -16,6 +16,8 @@
     font-family: var(--font-body);
   }
   .canvas-page > header { flex: none; position: relative; z-index: 50; }
+  .canvas-page > .site-footer--cookie-choice { flex: none; padding: 8px 16px max(8px, env(safe-area-inset-bottom, 0px)); background: #10161e; border-top: 1px solid var(--canvas-line); text-align: center; }
+  .canvas-page > .site-footer--cookie-choice .site-footer__link { color: var(--canvas-muted); font-size: 12px; }
   .canvas-page .site-nav { position: relative; background: #10161ef5; border-bottom: 1px solid var(--canvas-line); box-shadow: none; }
   .canvas-page .site-nav__logo-glow { display: none; }
   .bitbi-canvas { display: flex; flex: 1; min-height: 0; min-width: 0; padding: 0; }
