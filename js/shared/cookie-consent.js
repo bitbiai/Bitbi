@@ -163,15 +163,11 @@ function showBanner() {
     headingWrap.append(title, desc);
     header.append(icon, headingWrap);
 
-    const choice = element('label', 'cookie-banner__label');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.id = 'ckAnalytics';
-    checkbox.checked = stored?.analytics === true;
-    const choiceText = document.createElement('span');
-    const choiceName = element('strong', null, localeText('cookie.analytics'));
-    choiceText.append(choiceName, document.createTextNode(' \u2014 ' + localeText('cookie.analyticsDesc')));
-    choice.append(checkbox, choiceText);
+    const status = element('p', 'cookie-banner__status');
+    status.id = 'cookieChoiceStatus';
+    status.textContent = !stored
+        ? localeText('cookie.currentNone')
+        : (stored.analytics ? localeText('cookie.currentAccepted') : localeText('cookie.currentDeclined'));
 
     const actions = element('div', 'cookie-banner__actions');
     const decline = element('button', 'cookie-banner__btn cookie-banner__btn--choice', localeText('cookie.decline'));
@@ -182,18 +178,12 @@ function showBanner() {
     agree.id = 'ckAcceptAll';
     actions.append(decline, agree);
 
-    card.append(header, choice, actions);
+    card.append(header, status, actions);
     overlay.append(card);
     document.body.append(overlay);
 
-    decline.addEventListener('click', () => {
-        checkbox.checked = false;
-        commit(false);
-    });
-    agree.addEventListener('click', () => {
-        checkbox.checked = true;
-        commit(true);
-    });
+    decline.addEventListener('click', () => commit(false));
+    agree.addEventListener('click', () => commit(true));
 
     try {
         card.focus({ preventScroll: true });

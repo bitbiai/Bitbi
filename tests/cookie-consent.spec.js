@@ -59,11 +59,11 @@ test('first visit loads no Cloudflare analytics in either locale', async ({ page
     await expect(page.locator('#cookieBanner')).toBeVisible();
     await expect(page.locator('#ckRejectAll')).toHaveText(declineLabel);
     await expect(page.locator('#ckAcceptAll')).toHaveText(agreeLabel);
-    await expect(page.locator('#ckAnalytics')).not.toBeChecked();
-    await expect(page.locator('#ckMarketing, #ckCustomize')).toHaveCount(0);
+    await expect(page.locator('#ckAnalytics, #ckMarketing, #ckCustomize')).toHaveCount(0);
+    await expect(page.locator('#cookieChoiceStatus')).toHaveText(pathName === '/' ? 'Current: no choice' : 'Aktuell: keine Entscheidung');
     await expect(page.locator('#cookieBanner a')).toHaveAttribute('href', privacyHref);
     await expect(page.locator('#cookieBannerDesc')).toHaveText(pathName === '/'
-      ? 'Cloudflare, Inc. (USA) measures reach and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time. Privacy notice, section 10.2'
+      ? 'Cloudflare, Inc. (USA) measures audience and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time. Privacy notice, section 10.2'
       : 'Cloudflare, Inc. (USA) misst Reichweite und Leistung (Seitenaufrufe, Ladezeiten, Geräte- und Browserdaten) nur nach Ihrer Zustimmung. Die Einwilligung ist freiwillig und jederzeit widerrufbar. Datenschutzerklärung, Abschnitt 10.2');
     const parity = await buttonParity(page);
     expect(parity).toMatchObject({
@@ -91,7 +91,7 @@ test('pricing and canvas show the choice and the footer link before any analytic
     await page.goto(pathName);
     await expect(page.locator('#cookieBanner')).toBeVisible();
     await expect(page.locator('footer #openCookieSettings')).toBeVisible();
-    await expect(page.locator('#ckAnalytics')).not.toBeChecked();
+    await expect(page.locator('#ckAnalytics')).toHaveCount(0);
   }
   expect(hits).toEqual([]);
 });
@@ -119,12 +119,14 @@ test('decline stores the choice and agree inserts exactly one beacon', async ({ 
   expect(agreed.v).toBe(version);
 
   await page.locator('#openCookieSettings').click();
-  await expect(page.locator('#ckAnalytics')).toBeChecked();
-  const beforeReload = hits.length;
+  await expect(page.locator('#ckAnalytics')).toHaveCount(0);
+  await expect(page.locator('#cookieChoiceStatus')).toHaveText('Current: accepted');
   await page.locator('#ckRejectAll').click();
   await page.waitForLoadState('domcontentloaded');
-  expect(hits.length).toBe(beforeReload);
+  expect(hits).toHaveLength(1);
   await expect(page.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
+  await page.locator('#openCookieSettings').click();
+  await expect(page.locator('#cookieChoiceStatus')).toHaveText('Current: declined');
   const withdrawn = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), 'bitbi_cookie_consent');
   expect(withdrawn.analytics).toBe(false);
 });

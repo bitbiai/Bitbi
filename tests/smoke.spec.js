@@ -8,7 +8,7 @@ const { mockPublicAppearance: mockEnabledWalletAppearance, setupAppearance } = r
 const MODELS_OVERLAY_PATHS = [
   '/legal/privacy.html',
   '/legal/imprint.html',
-  '/legal/datenschutz.html',
+  '/de/legal/privacy.html',
   '/legal/terms.html',
   '/account/profile.html',
   '/account/profile-settings.html',
@@ -21,7 +21,7 @@ const MODELS_OVERLAY_PATHS = [
 const STATIC_SHARED_HEADER_PATHS = [
   '/legal/privacy.html',
   '/legal/imprint.html',
-  '/legal/datenschutz.html',
+  '/de/legal/privacy.html',
   '/legal/terms.html',
   '/admin/index.html',
   '/account/profile.html',
@@ -35,7 +35,7 @@ const STATIC_SHARED_HEADER_PATHS = [
 const COMPACT_HERO_PATHS = [
   '/legal/privacy.html',
   '/legal/imprint.html',
-  '/legal/datenschutz.html',
+  '/de/legal/privacy.html',
   '/legal/terms.html',
   '/account/profile.html',
   '/account/profile-settings.html',
@@ -49,7 +49,7 @@ const FOOTER_COPY_PATHS = [
   '/',
   '/legal/privacy.html',
   '/legal/imprint.html',
-  '/legal/datenschutz.html',
+  '/de/legal/privacy.html',
   '/legal/terms.html',
   '/admin/index.html',
   '/account/profile.html',
@@ -5184,7 +5184,7 @@ test.describe('Homepage', () => {
 
       const footerCopy = page.locator('.site-footer__copy');
       await expect(footerCopy).toHaveCount(1);
-      const germanAlias = pathname === '/legal/datenschutz.html';
+      const germanAlias = pathname === '/de/legal/privacy.html';
       await expect(page.locator('html')).toHaveAttribute('lang', germanAlias ? 'de' : 'en');
       await expect(footerCopy).toHaveText(germanAlias
         ? 'BITBI Studio • Entwickelt mit Sorgfalt & Code • © 2026'
@@ -9853,7 +9853,7 @@ test.describe('Legal pages', () => {
   });
 
   test('datenschutz page loads', async ({ page }) => {
-    const response = await page.goto('/legal/datenschutz.html');
+    const response = await page.goto('/de/legal/privacy.html');
     expect(response.status()).toBe(200);
   });
 
@@ -10018,7 +10018,7 @@ test.describe('Shared MODELS overlay', () => {
       for (const pathname of STATIC_SHARED_HEADER_PATHS) {
         await page.goto(pathname);
 
-        const germanAlias = pathname === '/legal/datenschutz.html';
+        const germanAlias = pathname === '/de/legal/privacy.html';
         await expect(page.locator('html')).toHaveAttribute('lang', germanAlias ? 'de' : 'en');
         const nav = page.locator('.site-nav__links');
         await expect(nav.getByRole('link', { name: 'Video' })).toBeVisible();

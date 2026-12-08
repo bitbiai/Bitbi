@@ -854,13 +854,13 @@ test.describe('Bilingual locale pages', () => {
       'https://bitbi.ai/canvas/index.html',
       'https://bitbi.ai/generate-lab/index.html',
       'https://bitbi.ai/legal/privacy.html',
-      'https://bitbi.ai/de/legal/datenschutz.html',
+      'https://bitbi.ai/de/legal/privacy.html',
       'https://bitbi.ai/legal/imprint.html',
       'https://bitbi.ai/de/legal/imprint.html',
       'https://bitbi.ai/legal/terms.html',
       'https://bitbi.ai/de/legal/terms.html',
       'https://bitbi.ai/legal/datenschutz.html',
-      'https://bitbi.ai/de/legal/privacy.html',
+      'https://bitbi.ai/de/legal/datenschutz.html',
       'https://bitbi.ai/admin/',
       'https://bitbi.ai/admin/index.html',
       'https://bitbi.ai/account/profile.html',
@@ -1637,7 +1637,7 @@ test.describe('Bilingual locale pages', () => {
       'VIDEO GENERATION',
     ]);
 
-    await page.goto('/de/legal/datenschutz.html');
+    await page.goto('/de/legal/privacy.html');
     await page.locator('#mobileMenuBtn').click();
     await page.locator('#mobileNav').getByRole('button', { name: 'Modelle' }).click();
     overlay = page.locator('.models-overlay');
@@ -1887,7 +1887,7 @@ test.describe('Bilingual locale pages', () => {
     for (const germanFile of ['de/index.html', 'de/pricing.html', 'legal/datenschutz.html', 'de/legal/datenschutz.html', 'de/legal/privacy.html', 'de/legal/imprint.html', 'de/legal/terms.html']) {
       const html = repoFile(germanFile);
       expect(html, `${germanFile} language`).toContain('<html lang="de">');
-      expect(html).toContain('/de/legal/datenschutz.html');
+      expect(html).toContain('/de/legal/privacy.html');
       expect(html).toContain('/de/legal/terms.html');
     }
 
@@ -1899,7 +1899,7 @@ test.describe('Bilingual locale pages', () => {
     }
 
     const rootGermanAlias = repoFile('legal/datenschutz.html');
-    expect(rootGermanAlias).toContain('<link rel="canonical" href="https://bitbi.ai/legal/datenschutz.html">');
+    expect(rootGermanAlias).toContain('<link rel="canonical" href="https://bitbi.ai/de/legal/privacy.html">');
     expect(rootGermanAlias).toContain('aria-label="Hauptnavigation"');
     expect(rootGermanAlias).toContain('href="/de/legal/terms.html" class="site-footer__link">AGB</a>');
 
@@ -1929,12 +1929,12 @@ test.describe('Bilingual locale pages', () => {
     expect(observedLocales.map(entry => entry.locale)).toEqual(localeCases.map((entry) => entry[3]));
     for (const entry of observedLocales.slice(0, 4)) {
       expect(entry.en).toBe('/legal/privacy.html?from=legal#website-assistant');
-      expect(entry.de).toBe('/de/legal/datenschutz.html?from=legal#website-assistant');
+      expect(entry.de).toBe('/de/legal/privacy.html?from=legal#website-assistant');
     }
     expect(observedLocales.at(-1).en).toBe('/admin/index.html?from=legal#website-assistant');
 
     const dePrivacyAlias = repoFile('de/legal/privacy.html');
-    expect(dePrivacyAlias).toContain('<link rel="canonical" href="https://bitbi.ai/de/legal/datenschutz.html">');
+    expect(dePrivacyAlias).toContain('<link rel="canonical" href="https://bitbi.ai/de/legal/privacy.html">');
 
     const deRoot = repoFile('de/index.html');
     expect(deRoot).toContain('<link rel="canonical" href="https://bitbi.ai/de/">');
@@ -1982,7 +1982,7 @@ test.describe('Bilingual locale pages', () => {
         }
       }
       expect(html, `${file} should use the shared Organization @id`).not.toContain('https://bitbi.ai/de/#organization');
-      expect(html, `${file} German privacy links`).not.toContain('/de/legal/privacy.html');
+      expect(html, `${file} retired German privacy alias`).not.toContain('/de/legal/datenschutz.html');
     }
   });
 

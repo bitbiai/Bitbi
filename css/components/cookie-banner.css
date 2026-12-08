@@ -64,6 +64,13 @@
     text-decoration: underline;
 }
 
+.cookie-banner__status {
+    margin: 0 0 12px 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+}
+
 .cookie-banner__details {
     display: none;
     margin-block-end: 12px;

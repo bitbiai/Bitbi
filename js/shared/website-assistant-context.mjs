@@ -8,7 +8,8 @@ const routes = new Map([
   ['/account/assets-manager.html', 'assets'], ['/account/credits.html', 'credits'],
   ['/account/image-studio.html', 'images'], ['/account/profile.html', 'profile'],
   ['/account/profile-settings.html', 'profile'],
-  ['/legal/privacy.html', 'privacy'], ['/legal/datenschutz.html', 'privacy'],
+  ['/legal/privacy.html', 'privacy'], ['/de/legal/privacy.html', 'privacy'],
+  ['/legal/datenschutz.html', 'privacy'], ['/de/legal/datenschutz.html', 'privacy'],
   ['/legal/terms.html', 'legal'], ['/legal/imprint.html', 'legal'],
 ]);
 // The static server and frontend hosting may canonicalize approved .html routes.

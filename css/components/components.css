@@ -2312,6 +2312,13 @@
         text-decoration: underline;
     }
 
+    .cookie-banner__status {
+        margin: 0 0 var(--space-3) 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.72);
+    }
+
     .cookie-banner__details {
         display: none;
         margin-block-end: var(--space-3);

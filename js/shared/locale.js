@@ -497,11 +497,12 @@ const STRINGS = Object.freeze({
         }),
         cookie: Object.freeze({
             label: 'Analytics choice',
-            title: 'Reach and performance measurement',
-            intro: 'Cloudflare, Inc. (USA) measures reach and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time.',
+            title: 'Audience and performance measurement',
+            intro: 'Cloudflare, Inc. (USA) measures audience and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time.',
             privacy: 'Privacy notice, section 10.2',
-            analytics: 'Analytics',
-            analyticsDesc: 'Cloudflare Web Analytics for reach and performance measurement. Not used unless you agree.',
+            currentNone: 'Current: no choice',
+            currentAccepted: 'Current: accepted',
+            currentDeclined: 'Current: declined',
             agree: 'Agree',
             decline: 'Decline',
         }),
@@ -1503,8 +1504,9 @@ const STRINGS = Object.freeze({
             title: 'Reichweiten- und Leistungsmessung',
             intro: 'Cloudflare, Inc. (USA) misst Reichweite und Leistung (Seitenaufrufe, Ladezeiten, Geräte- und Browserdaten) nur nach Ihrer Zustimmung. Die Einwilligung ist freiwillig und jederzeit widerrufbar.',
             privacy: 'Datenschutzerklärung, Abschnitt 10.2',
-            analytics: 'Analyse',
-            analyticsDesc: 'Cloudflare Web Analytics für die Reichweiten- und Leistungsmessung. Wird nur nach Zustimmung verwendet.',
+            currentNone: 'Aktuell: keine Entscheidung',
+            currentAccepted: 'Aktuell: zugestimmt',
+            currentDeclined: 'Aktuell: abgelehnt',
             agree: 'Zustimmen',
             decline: 'Ablehnen',
         }),
@@ -2062,7 +2064,10 @@ export function localizedHref(path, locale = getCurrentLocale()) {
 export function currentLanguageHref(locale) {
     if (typeof window === 'undefined') return mapLocalizedPath('/', locale);
     const pathname = /^\/legal\/datenschutz(?:\.html)?$/.test(window.location.pathname)
-        ? '/legal/privacy.html' : window.location.pathname;
+        ? '/legal/privacy.html'
+        : /^\/de\/legal\/datenschutz(?:\.html)?$/.test(window.location.pathname)
+            ? '/de/legal/privacy.html'
+            : window.location.pathname;
     return getLocalizedUrl(`${pathname}${window.location.search}${window.location.hash}`, locale);
 }
 

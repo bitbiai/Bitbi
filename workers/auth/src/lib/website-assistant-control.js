@@ -95,7 +95,7 @@ export async function callAssistantControl(env, action = 'read', body = {}) {
   } catch { return { ok: false, code: 'assistant_control_unavailable' }; }
 }
 
-const topicUrl = (path, language) => 'https://bitbi.ai' + (language === 'de' ? (path === '/legal/privacy.html' ? '/de/legal/datenschutz.html' : '/de' + path) : path);
+const topicUrl = (path, language) => 'https://bitbi.ai' + (language === 'de' ? (path === '/legal/privacy.html' ? '/de/legal/privacy.html' : '/de' + path) : path);
 export function assistantAdminOverview(env, policy, snapshot) {
   const { control, usage } = snapshot, settings = control.settings;
   const effectivePolicy = policyWithAssistantSettings(policy, settings);
