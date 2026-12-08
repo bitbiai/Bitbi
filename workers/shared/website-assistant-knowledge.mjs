@@ -49,7 +49,7 @@ const index = new Map(['en', 'de'].map(language => [language, knowledgeArticles.
 }))]));
 
 function localizedUrl(path, language) {
-  if (language === 'de') path = path === '/legal/privacy.html' ? '/de/legal/privacy.html' : `/de${path}`;
+  if (language === 'de') path = path === '/legal/privacy.html' ? '/de/legal/datenschutz.html' : `/de${path}`;
   return `https://bitbi.ai${path}`;
 }
 
