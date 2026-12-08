@@ -4,7 +4,7 @@ async function mockMemberSubscription(page, action) {
   const user = { id: 'subscription-focus-member', email: 'focus@example.test', role: 'user', status: 'active', has_avatar: false };
   const mutations = [];
   await page.addInitScript(() => {
-    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }));
+    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }));
     window.__subscriptionFocusOrigins = [];
     document.addEventListener('click', event => {
       const button = event.target.closest?.('[data-subscription-action]');

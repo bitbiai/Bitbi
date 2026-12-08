@@ -110,7 +110,7 @@ const STORAGE_USAGE = Object.freeze({
 
 async function seedCookieConsent(page) {
   await page.addInitScript(() => {
-    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }));
+    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }));
   });
 }
 

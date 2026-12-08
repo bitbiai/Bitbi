@@ -1161,7 +1161,7 @@ async function seedCookieConsent(page) {
   await page.addInitScript(() => {
     localStorage.setItem(
       'bitbi_cookie_consent',
-      JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }),
+      JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }),
     );
   });
 }
@@ -7353,7 +7353,7 @@ test.describe('Auth modal', () => {
     await page.addInitScript(() => {
       localStorage.setItem(
         'bitbi_cookie_consent',
-        JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }),
+        JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }),
       );
     });
     await page.goto('/');
@@ -21475,7 +21475,7 @@ test.describe('Regression: auth modal form injection', () => {
     await page.addInitScript(() => {
       localStorage.setItem(
         'bitbi_cookie_consent',
-        JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }),
+        JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }),
       );
     });
     await page.goto('/');

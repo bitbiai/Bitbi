@@ -104,7 +104,7 @@ async function setupAppearance(page, baseURL, { role = 'admin', adminGate = 0, s
         return { requested, release };
     };
     page.on('pageerror', error => state.errors.push(error.message));
-    await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
+    await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
     await page.context().route('**/*', async route => {
         const request = route.request(), url = new URL(request.url()), method = request.method(), pathname = url.pathname;
         if (url.origin !== new URL(baseURL).origin) return route.abort();

@@ -54,7 +54,7 @@ async function fixture(page, baseURL, custom = () => null) {
     return route.fulfill({ status: result.status || 200, contentType: 'application/json', body: JSON.stringify(result.body) });
   });
   await page.addInitScript(() => {
-    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false }));
+    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }));
   });
   await page.goto('/admin/index.html#ai-lab', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#adminPanel')).toBeVisible();

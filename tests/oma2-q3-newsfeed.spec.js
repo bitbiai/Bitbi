@@ -6,7 +6,7 @@ function deferred() { let resolve; const promise = new Promise(r => {resolve=r;}
 async function setup(page, baseURL, options = {}) {
   const calls = [], errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
   await page.context().route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if (u.origin!==new URL(baseURL).origin) return route.abort();

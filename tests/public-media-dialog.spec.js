@@ -8,7 +8,7 @@ const file = '/api/gallery/memvids/abcdef/v1/file';
 
 async function fixture(page, {language='en', comments=[], denied=false}={}) {
   const reads=[];
-  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
+  await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
   await page.route('**/api/**', async route => {
     const req=route.request(), url=new URL(req.url());
     reads.push({path:url.pathname,method:req.method()});

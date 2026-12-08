@@ -5,7 +5,7 @@ async function setup(page, { signedIn = false, configFailure = false } = {}) {
     const { validateConsumerDeclaration, declarationReceipt } = await import('../../workers/auth/src/lib/consumer-declarations.js');
     const unexpected = [], calls = [], stored = new Map(), inputs = new Map();
     let lost = false, invalid = false;
-    await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
+    await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
     await page.route('**/api/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (request.method() === 'GET') return route.fulfill({ json: { ok: true } });

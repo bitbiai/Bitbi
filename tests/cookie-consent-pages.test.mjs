@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 
 function htmlFiles(dir, out = []) {
   for (const name of readdirSync(dir)) {
-    if (name === 'node_modules' || name === 'docs' || name === '.git') continue;
+    if (['node_modules', 'docs', '.git', 'playwright-report', 'test-results', 'candidate', '_site'].includes(name)) continue;
     const path = join(dir, name);
     if (statSync(path).isDirectory()) htmlFiles(path, out);
     else if (name.endsWith('.html')) out.push(path);

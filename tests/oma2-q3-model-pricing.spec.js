@@ -7,7 +7,7 @@ async function setup(page,baseURL,{gate=0}={}){
  const env={DB}, calls=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
  const project={id:'a'.repeat(32),title:'Pricing fixture',locale:'en'},node={id:'b'.repeat(32),project_id:project.id,type:'video_generation',title:'H3 pricing',model_id:'minimax/h3',x:80,y:80,config:{prompt:'A synthetic scene',duration:5,resolution:'768P',aspectRatio:'16:9'},content:{},output:null};
  const canvasModels=(await import('../js/shared/canvas-model-contract.mjs')).listCanvasModelsForRole('admin');
- await page.addInitScript(()=>localStorage.setItem('bitbi_cookie_consent',JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
+ await page.addInitScript(()=>localStorage.setItem('bitbi_cookie_consent',JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
  const evidence=await import('../workers/auth/src/lib/model-provider-prices.js');
  const response=async()=>{const state=await tariff.getModelTariff(env);return {...state,models:catalog.modelPricingCatalog().map(model=>{const {price,basis}=catalog.modelFactoryPrice(model.id);return{...model,pricingControls:catalog.modelPricingControls(model),factory:price,providerEvidence:evidence.providerPriceEvidence(model,price),effective:math.applyModelTariff(price,state,basis),basis};})};};
  await page.context().route('**/*',async route=>{

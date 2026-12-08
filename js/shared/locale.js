@@ -498,7 +498,7 @@ const STRINGS = Object.freeze({
         cookie: Object.freeze({
             label: 'Analytics choice',
             title: 'Reach and performance measurement',
-            intro: 'Cloudflare measures reach and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time.',
+            intro: 'Cloudflare, Inc. (USA) measures reach and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time.',
             privacy: 'Privacy notice, section 10.2',
             analytics: 'Analytics',
             analyticsDesc: 'Cloudflare Web Analytics for reach and performance measurement. Not used unless you agree.',
@@ -1501,7 +1501,7 @@ const STRINGS = Object.freeze({
         cookie: Object.freeze({
             label: 'Analyse-Auswahl',
             title: 'Reichweiten- und Leistungsmessung',
-            intro: 'Cloudflare misst Reichweite und Leistung (Seitenaufrufe, Ladezeiten, Geräte- und Browserdaten) nur nach Ihrer Zustimmung. Die Einwilligung ist freiwillig und jederzeit widerrufbar.',
+            intro: 'Cloudflare, Inc. (USA) misst Reichweite und Leistung (Seitenaufrufe, Ladezeiten, Geräte- und Browserdaten) nur nach Ihrer Zustimmung. Die Einwilligung ist freiwillig und jederzeit widerrufbar.',
             privacy: 'Datenschutzerklärung, Abschnitt 10.2',
             analytics: 'Analyse',
             analyticsDesc: 'Cloudflare Web Analytics für die Reichweiten- und Leistungsmessung. Wird nur nach Zustimmung verwendet.',

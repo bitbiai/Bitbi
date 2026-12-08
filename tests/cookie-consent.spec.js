@@ -62,7 +62,9 @@ test('first visit loads no Cloudflare analytics in either locale', async ({ page
     await expect(page.locator('#ckAnalytics')).not.toBeChecked();
     await expect(page.locator('#ckMarketing, #ckCustomize')).toHaveCount(0);
     await expect(page.locator('#cookieBanner a')).toHaveAttribute('href', privacyHref);
-    await expect(page.locator('#cookieBanner')).toContainText('Cloudflare');
+    await expect(page.locator('#cookieBannerDesc')).toHaveText(pathName === '/'
+      ? 'Cloudflare, Inc. (USA) measures reach and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time. Privacy notice, section 10.2'
+      : 'Cloudflare, Inc. (USA) misst Reichweite und Leistung (Seitenaufrufe, Ladezeiten, Geräte- und Browserdaten) nur nach Ihrer Zustimmung. Die Einwilligung ist freiwillig und jederzeit widerrufbar. Datenschutzerklärung, Abschnitt 10.2');
     const parity = await buttonParity(page);
     expect(parity).toMatchObject({
       sameWidth: true,

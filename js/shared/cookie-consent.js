@@ -11,7 +11,7 @@ import { getCurrentLocale, localeText } from './locale.js?v=__ASSET_VERSION__';
 export const CONSENT_STORAGE_KEY = 'bitbi_cookie_consent';
 
 /** Bump when the first-layer banner text changes. Other versions are invalid. */
-export const COOKIE_BANNER_TEXT_VERSION = '2026-12-07';
+export const COOKIE_BANNER_TEXT_VERSION = '2026-12-08';
 
 /**
  * How long a stored choice stays valid.

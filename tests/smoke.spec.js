@@ -9758,7 +9758,7 @@ test.describe('Global Help Menu', () => {
           await route.fulfill({ json: { loggedIn: false, user: null, assets: [], folders: [] } });
         });
         await require('./helpers/generation-selectors.cjs').mockAvailability(page);
-        await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-07', ts: new Date().toISOString(), analytics: false })));
+        await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
         try {
           await page.goto(new URL(`/${locale === 'de' ? 'de/' : ''}generate-lab/`, baseURL).href);
           await expect(page.locator('#labWorkflowGuide, .generate-lab__workflow-guide')).toHaveCount(0);
