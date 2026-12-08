@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyPricingStaticRegions } from "./pricing-static-html.mjs";
 
-export const SITE_ROOT_FILES = ["index.html", "pricing.html", "robots.txt", "sitemap.xml"];
+export const SITE_ROOT_FILES = ["index.html", "pricing.html", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt"];
 export const SITE_ROOT_DIRS = ["assets", "css", "fonts", "js", "account", "admin", "legal", "generate-lab", "canvas", "de"];
 const SOURCE_SCAN_ROOTS = ["index.html", "pricing.html", "admin", "account", "legal", "generate-lab", "canvas", "de", "js", "_worker.js", "CLAUDE.md"];
 const TEXT_EXTENSIONS = new Set([".html", ".js", ".mjs", ".css", ".md"]);

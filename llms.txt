@@ -1,0 +1,42 @@
+# BITBI
+
+> Create AI images, videos and music in one place. Use Generate Lab and Canvas, explore the AI gallery and Sound Lab, and pick from top AI models.
+
+BITBI (https://bitbi.ai) is a public website for AI image, video, and music generation. The English site is the default. German pages live under /de/. BITBI at bitbi.ai is not bitbi.io and not botbi. Those are different products.
+
+Public pages may be crawled and used for AI search, answers, and model training. Account, admin, and API paths are not public.
+
+## Product
+
+- [Home](https://bitbi.ai/): English homepage for AI image, video, and music generation
+- [German home](https://bitbi.ai/de/): German homepage
+- [Generate Lab](https://bitbi.ai/generate-lab/): desktop-optimized member workspace for image, video, and music generation. German: https://bitbi.ai/de/generate-lab/
+- [Canvas](https://bitbi.ai/canvas/): visual AI workflows. German: https://bitbi.ai/de/canvas/
+- [AI Creations Gallery](https://bitbi.ai/#gallery): homepage gallery section
+- [Video Creations](https://bitbi.ai/#video-creations): homepage video section
+- [Sound Lab](https://bitbi.ai/#soundlab): homepage music section, including text-to-music creation
+
+Generate Lab and Canvas are allowed in robots.txt. Their pages ask search engines not to index them, so they are not in the sitemap.
+
+## Plans and credits
+
+Published on the English and German pricing pages. Amounts below are the structured prices (EUR) and credit counts on those pages.
+
+- [Pricing](https://bitbi.ai/pricing.html) and [German pricing](https://bitbi.ai/de/pricing.html)
+- Free account: 0 EUR. No paid credits. Verified accounts are topped up to 10 free credits each day, and those daily credits do not accumulate.
+- BITBI Pro: 9.99 EUR per month. 6000 credits included each month, topped up to 6000, with no accumulation beyond the monthly allowance. 5 GB Asset Manager storage. One-time purchased credits stay separate and additional. The page describes Stripe checkout.
+- Starter Credits: 5000 prepaid credits for 9.99 EUR, one-time.
+- Creator Credits: 12000 prepaid credits for 19.99 EUR, one-time.
+
+The pricing page says credits are for image, video, music, and asset generation, and that outputs can be saved in the Assets Manager. Account pages are not public crawl targets.
+
+## Contact
+
+- [Imprint](https://bitbi.ai/legal/imprint.html): Stefan van Ark, Schwarzwaldstraße 20, 78647 Trossingen, Germany. Email: bit@bitbi.ai. German imprint: https://bitbi.ai/de/legal/imprint.html
+- [Contact form](https://bitbi.ai/#contact): on the homepage
+- [X](https://x.com/bitbi_ai): @bitbi_ai
+
+## Optional
+
+- [Longer profile](https://bitbi.ai/llms-full.txt)
+- [Sitemap](https://bitbi.ai/sitemap.xml)
