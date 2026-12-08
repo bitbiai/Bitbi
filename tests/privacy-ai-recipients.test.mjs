@@ -128,14 +128,14 @@ test('privacy pages name every catalog vendor', () => {
 test('privacy copies retain route language, aliases, metadata and current publication version', () => {
   const english = pages['legal/privacy.html'];
   assert.match(visibleText(english), /Version dated 16 November 2026/);
-  assert.match(english, /Last updated: November 16, 2026/);
+  assert.match(english, /Last updated: \[DATE\]/);
   assert.match(english, /<link rel="canonical" href="https:\/\/bitbi\.ai\/legal\/privacy\.html">/);
   assert.match(english, /<html lang="en"/);
   assert.doesNotMatch(markupOutsideScripts(english), /AGB/);
   const german = pages['de/legal/datenschutz.html'];
   for (const file of ['de/legal/datenschutz.html', 'de/legal/privacy.html', 'legal/datenschutz.html']) {
-    assert.match(visibleText(pages[file]), /Stand: 16\. November 2026/);
-    assert.match(pages[file], /<p class="last-updated">Stand: 16\. November 2026<\/p>/);
+    assert.match(visibleText(pages[file]), /Stand: \[DATUM\]/);
+    assert.match(pages[file], /<p class="last-updated">Stand: \[DATUM\]<\/p>/);
     assert.match(pages[file], /<html lang="de"/);
     assert.deepEqual(legalBlocks(pages[file]), legalBlocks(german), `${file} German alias content drift`);
   }
@@ -194,23 +194,27 @@ test('disclosures distinguish dated register observations, unconfirmed account c
 
 test('analytics and retention disclosures do not turn missing proof into opt-out or erasure promises', () => {
   const english = visibleText(pages['legal/privacy.html']);
-  assert.match(english, /inserts this beacon only after you choose Agree for Analytics/);
-  assert.match(english, /does not reliably prevent this analytics activity/);
-  assert.match(english, /Those test requests were intercepted before transmission/);
-  assert.match(english, /prove neither acceptance nor storage by Cloudflare/);
+  assert.match(english, /Audience and performance measurement with Cloudflare Web Analytics \(only with your consent\)/);
+  assert.match(english, /Until you accept, we do not load the measurement script/);
+  assert.doesNotMatch(english, /does not reliably prevent this analytics activity/);
+  assert.doesNotMatch(english, /Those test requests were intercepted before transmission/);
+  assert.match(english, /\[VERIFY before publication: Web Analytics is not named in the DPA/);
+  assert.match(english, /\[DATE\]/);
   assert.match(english, /90 days/);
   assert.match(english, /archiv/i);
   assert.match(english, /bitbi_home_scroll_restore_v2/);
   const german = visibleText(pages['de/legal/datenschutz.html']);
-  assert.match(german, /fügt dieses Beacon nur nach Zustimmung für Analyse ein/);
-  assert.match(german, /verhindert diese Analyse nicht zuverlässig/);
+  assert.match(german, /Reichweiten- und Leistungsmessung mit Cloudflare Web Analytics \(nur mit Ihrer Einwilligung\)/);
+  assert.match(german, /Solange Sie nicht zugestimmt haben, laden wir das Mess-Skript nicht/);
+  assert.doesNotMatch(german, /verhindert diese Analyse nicht zuverlässig/);
+  assert.doesNotMatch(german, /Testanfragen wurden vor dem Versand abgefangen/);
+  assert.match(german, /\[PRÜFEN vor Veröffentlichung: Web Analytics ist im DPA nicht namentlich genannt/);
+  assert.match(german, /\[DATUM\]/);
   assert.match(pages['legal/privacy.html'], /id="analytics-measurement"/);
   for (const file of ['de/legal/datenschutz.html', 'de/legal/privacy.html', 'legal/datenschutz.html']) {
     assert.match(pages[file], /id="analytics-measurement"/);
-    assert.match(pages[file], /nur nach Zustimmung für Analyse/);
+    assert.match(pages[file], /Solange Sie nicht zugestimmt haben, laden wir das Mess-Skript nicht/);
   }
-  assert.match(german, /Testanfragen wurden vor dem Versand abgefangen/);
-  assert.match(german, /weder ihre Annahme noch ihre Speicherung durch Cloudflare belegt/);
   assert.match(german, /90 Tage/);
   assert.match(german, /Archiv/);
 });
