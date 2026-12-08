@@ -185,3 +185,91 @@ test('expired and superseded choices are asked again and do not load analytics',
   await expect(page.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
   expect(hits).toEqual([]);
 });
+
+test('decline in another tab reloads this tab and drops its beacon', async ({ context }) => {
+  const page = await context.newPage();
+  const other = await context.newPage();
+  await watchAnalytics(page);
+  await watchAnalytics(other);
+  await page.goto('/');
+  await other.goto('/');
+  await page.locator('#ckAcceptAll').click();
+  await expect(other.locator('#cookieBanner')).toHaveCount(0);
+  await expect(other.locator('script[data-bitbi-analytics="cloudflare"]')).toHaveCount(1);
+
+  await page.locator('#openCookieSettings').click();
+  await page.locator('#ckRejectAll').click();
+  await expect.poll(() => other.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]').count()).toBe(0);
+  const stored = await other.evaluate((key) => JSON.parse(localStorage.getItem(key)), 'bitbi_cookie_consent');
+  expect(stored.analytics).toBe(false);
+});
+
+test('agree in another tab loads the beacon only while this tab has not chosen', async ({ context }) => {
+  const undecided = await context.newPage();
+  const declined = await context.newPage();
+  const chooser = await context.newPage();
+  await watchAnalytics(undecided);
+  await watchAnalytics(declined);
+  await watchAnalytics(chooser);
+  await undecided.goto('/');
+  await declined.goto('/');
+  await chooser.goto('/');
+  await expect(undecided.locator('#cookieBanner')).toBeVisible();
+  await declined.locator('#ckRejectAll').click();
+  await expect(declined.locator('#cookieBanner')).toHaveCount(0);
+
+  await chooser.locator('#ckAcceptAll').click();
+  await expect(undecided.locator('#cookieBanner')).toHaveCount(0);
+  await expect(undecided.locator('script[data-bitbi-analytics="cloudflare"]')).toHaveCount(1);
+  await expect(declined.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
+});
+
+test('a choice applies on this page when consent cannot be stored', async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setConsentItem(key, value) {
+      if (key === 'bitbi_cookie_consent') throw new Error('quota');
+      return setItem.call(this, key, value);
+    };
+  });
+  const hits = await watchAnalytics(page);
+  await page.goto('/');
+  await page.locator('#ckRejectAll').click();
+  await expect(page.locator('#cookieBanner')).toHaveCount(0);
+  await expect(page.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
+  expect(await page.evaluate((key) => localStorage.getItem(key), 'bitbi_cookie_consent')).toBeNull();
+  expect(hits).toEqual([]);
+  await page.reload();
+  await expect(page.locator('#cookieBanner')).toBeVisible();
+  await expect(page.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
+  expect(hits).toEqual([]);
+
+  await page.locator('#ckAcceptAll').click();
+  await expect(page.locator('#cookieBanner')).toHaveCount(0);
+  await expect.poll(() => hits.length).toBe(1);
+  expect(await page.evaluate((key) => localStorage.getItem(key), 'bitbi_cookie_consent')).toBeNull();
+  await page.reload();
+  await expect(page.locator('#cookieBanner')).toBeVisible();
+  await expect(page.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
+  expect(hits).toHaveLength(1);
+});
+
+test('decline still drops a running beacon when the consent write fails', async ({ page }) => {
+  const hits = await watchAnalytics(page);
+  await page.goto('/');
+  await page.locator('#ckAcceptAll').click();
+  await expect.poll(() => hits.length).toBe(1);
+  await page.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setConsentItem(key, value) {
+      if (key === 'bitbi_cookie_consent') throw new Error('quota');
+      return setItem.call(this, key, value);
+    };
+  });
+  await page.locator('#openCookieSettings').click();
+  await page.locator('#ckRejectAll').click();
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('script[src*="cloudflareinsights"], script[src*="beacon.min.js"]')).toHaveCount(0);
+  expect(await page.evaluate((key) => localStorage.getItem(key), 'bitbi_cookie_consent')).toBeNull();
+  await expect(page.locator('#cookieBanner')).toBeVisible();
+});

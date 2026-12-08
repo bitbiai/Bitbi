@@ -30,6 +30,9 @@ const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/;
 
 let booted = false;
 let activeOnConsent = null;
+// True once this tab has seen a valid stored choice. A remote Agree is not
+// loaded into a tab that already chose; only a tab still showing the banner is.
+let hadStoredChoice = false;
 
 export function readConsentRecord(raw, now = Date.now()) {
     let data;
@@ -70,8 +73,11 @@ function beaconScript() {
 }
 
 function loadBeacon() {
-    const consent = currentConsent();
-    if (!consent?.analytics) return;
+    if (!currentConsent()?.analytics) return;
+    insertBeacon();
+}
+
+function insertBeacon() {
     if (beaconScript()) return;
     const script = document.createElement('script');
     script.src = BEACON_SRC;
@@ -101,20 +107,60 @@ function removeBanner() {
     document.getElementById('cookieBanner')?.remove();
 }
 
+function dropStoredChoice() {
+    try {
+        localStorage.removeItem(CONSENT_STORAGE_KEY);
+    } catch {
+        /* This page still applies Decline when the key cannot be removed. */
+    }
+}
+
 function commit(analytics) {
     const hadBeacon = Boolean(beaconScript());
     const record = persist(analytics);
-    if (!record) return;
-    if (record.analytics) {
+    if (record) hadStoredChoice = true;
+    if (record?.analytics) {
         loadBeacon();
         removeBanner();
         return;
     }
+    if (record) {
+        if (hadBeacon) {
+            window.location.reload();
+            return;
+        }
+        removeBanner();
+        return;
+    }
+    // The choice still applies on this page when it cannot be stored.
+    // Nothing is written, so the next page load does not treat it as consent.
+    if (analytics === true) {
+        insertBeacon();
+        removeBanner();
+        return;
+    }
+    dropStoredChoice();
     if (hadBeacon) {
         window.location.reload();
         return;
     }
     removeBanner();
+}
+
+function onStoredChoice(event) {
+    if (event.key !== null && event.key !== CONSENT_STORAGE_KEY) return;
+    const next = readConsentRecord(event.newValue);
+    if (next?.analytics === true) {
+        // This tab has not chosen and is still asking. Adopt that Agree here.
+        // A tab that already chose does not start measurement from the other tab.
+        if (!hadStoredChoice && document.getElementById('cookieBanner')) {
+            hadStoredChoice = true;
+            removeBanner();
+            loadBeacon();
+        }
+        return;
+    }
+    if (beaconScript()) window.location.reload();
 }
 
 function element(tag, className, text) {
@@ -229,6 +275,7 @@ function applyChoice() {
         if (!document.getElementById('cookieBanner')) showBanner();
         return;
     }
+    hadStoredChoice = true;
     activeOnConsent?.(stored);
     document.dispatchEvent(new CustomEvent('cookieConsent', { detail: stored }));
     if (stored.analytics) loadBeacon();
@@ -254,5 +301,6 @@ export function initCookieConsent(options = {}) {
     }
     booted = true;
     window.addEventListener('bitbi:page-change', onPageChange);
+    window.addEventListener('storage', onStoredChoice);
     applyChoice();
 }
