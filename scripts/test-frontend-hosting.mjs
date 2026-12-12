@@ -85,6 +85,9 @@ for (const [input, pathname] of [
   ['/pricing/?checkout=success', '/pricing.html'],
   ['/de/pricing?x=1', '/de/pricing.html'],
   ['/de/pricing/?x=1', '/de/pricing.html'],
+  ['/en/legal/privacy.html?x=1', '/legal/privacy.html'],
+  ['/legal/datenschutz.html?x=1', '/de/legal/privacy.html'],
+  ['/de/legal/datenschutz.html?x=1', '/de/legal/privacy.html'],
 ]) {
   const response = await worker.fetch(new Request('https://bitbi.ai' + input), { ASSETS: { fetch: async () => { throw new Error('canonical redirect reached assets'); } } });
   assert.equal(response.status, 301, input);
@@ -150,7 +153,7 @@ try {
    const r=await get(url);assert.equal(r.status,200,url);assert.match(r.headers.get('content-type'),/text\/html/);assert(!r.headers.has('location'));
  }
  for(const url of ['/de','/admin']) {const r=await get(url+'?q=1');assert.equal(r.status,301);assert.equal(new URL(r.headers.get('location'),'http://localhost').pathname,url+'/');assert.equal(new URL(r.headers.get('location'),'http://localhost').search,'?q=1');}
- for(const [url,pathname,search] of [['/index.html?q=1','/','?q=1'],['/de/index.html?q=1','/de/','?q=1'],['/pricing?checkout=success','/pricing.html','?checkout=success'],['/pricing/','/pricing.html',''],['/de/pricing?x=1','/de/pricing.html','?x=1'],['/de/pricing/','/de/pricing.html','']]) {
+ for(const [url,pathname,search] of [['/index.html?q=1','/','?q=1'],['/de/index.html?q=1','/de/','?q=1'],['/pricing?checkout=success','/pricing.html','?checkout=success'],['/pricing/','/pricing.html',''],['/de/pricing?x=1','/de/pricing.html','?x=1'],['/de/pricing/','/de/pricing.html',''],['/en/legal/privacy.html?x=1','/legal/privacy.html','?x=1'],['/legal/datenschutz.html?x=1','/de/legal/privacy.html','?x=1'],['/de/legal/datenschutz.html','/de/legal/privacy.html','']]) {
   const r=await get(url);assert.equal(r.status,301,url);const location=new URL(r.headers.get('location'),'http://127.0.0.1:3000');assert.equal(location.pathname,pathname,url);assert.equal(location.search,search,url);
  }
  const canvasIndex=await get('/canvas/index.html');assert.equal(canvasIndex.status,200);assert.match(canvasIndex.headers.get('content-type'),/text\/html/);

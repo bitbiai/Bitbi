@@ -496,21 +496,15 @@ const STRINGS = Object.freeze({
             signedOutActions: 'Signed-out account recovery actions',
         }),
         cookie: Object.freeze({
-            label: 'Cookie preferences',
-            title: 'Cookie Preferences',
-            desc: 'We use cookies to enhance your experience. Necessary cookies are always active. You can choose to enable analytics and marketing cookies.',
-            privacy: 'Privacy Policy',
-            necessary: 'Necessary',
-            necessaryDesc: 'Required for the website to function (consent storage)',
-            analytics: 'Analytics',
-            analyticsDesc: 'Performance measurement (Cloudflare RUM)',
-            marketing: 'Marketing',
-            marketingDesc: 'Optional third-party embeds',
-            acceptAll: 'Accept All',
-            savePrefs: 'Save Preferences',
-            customize: 'Customize',
-            hideDetails: 'Hide Details',
-            rejectAll: 'Reject All',
+            label: 'Analytics choice',
+            title: 'Audience and performance measurement',
+            intro: 'Cloudflare, Inc. (USA) measures audience and performance (page views, loading times, device and browser data) only after you agree. Consent is voluntary and can be withdrawn at any time.',
+            privacy: 'Privacy notice, section 10.2',
+            currentNone: 'Current: no choice',
+            currentAccepted: 'Current: accepted',
+            currentDeclined: 'Current: declined',
+            agree: 'Agree',
+            decline: 'Decline',
         }),
         assets: Object.freeze({
             sortByType: 'Sort by asset type',
@@ -1506,21 +1500,15 @@ const STRINGS = Object.freeze({
             signedOutActions: 'Konto-Wiederherstellungsaktionen für Abgemeldete',
         }),
         cookie: Object.freeze({
-            label: 'Cookie-Einstellungen',
-            title: 'Cookie-Einstellungen',
-            desc: 'Wir verwenden Cookies und ähnliche Technologien, um notwendige Funktionen bereitzustellen. Optionale Analyse- und Marketing-Speicherungen können Sie selbst aktivieren.',
-            privacy: 'Datenschutzerklärung',
-            necessary: 'Notwendig',
-            necessaryDesc: 'Erforderlich für den Betrieb der Website (Speicherung der Einwilligung)',
-            analytics: 'Analyse',
-            analyticsDesc: 'Leistungsmessung (Cloudflare RUM)',
-            marketing: 'Marketing',
-            marketingDesc: 'Optionale Drittanbieter-Einbettungen',
-            acceptAll: 'Alle akzeptieren',
-            savePrefs: 'Auswahl speichern',
-            customize: 'Anpassen',
-            hideDetails: 'Details ausblenden',
-            rejectAll: 'Alle ablehnen',
+            label: 'Analyse-Auswahl',
+            title: 'Reichweiten- und Leistungsmessung',
+            intro: 'Cloudflare, Inc. (USA) misst Reichweite und Leistung (Seitenaufrufe, Ladezeiten, Geräte- und Browserdaten) nur nach Ihrer Zustimmung. Die Einwilligung ist freiwillig und jederzeit widerrufbar.',
+            privacy: 'Datenschutzerklärung, Abschnitt 10.2',
+            currentNone: 'Aktuell: keine Entscheidung',
+            currentAccepted: 'Aktuell: zugestimmt',
+            currentDeclined: 'Aktuell: abgelehnt',
+            agree: 'Zustimmen',
+            decline: 'Ablehnen',
         }),
         assets: Object.freeze({
             sortByType: 'Sortieren nach Assets-Typ',
@@ -2076,7 +2064,10 @@ export function localizedHref(path, locale = getCurrentLocale()) {
 export function currentLanguageHref(locale) {
     if (typeof window === 'undefined') return mapLocalizedPath('/', locale);
     const pathname = /^\/legal\/datenschutz(?:\.html)?$/.test(window.location.pathname)
-        ? '/legal/privacy.html' : window.location.pathname;
+        ? '/legal/privacy.html'
+        : /^\/de\/legal\/datenschutz(?:\.html)?$/.test(window.location.pathname)
+            ? '/de/legal/privacy.html'
+            : window.location.pathname;
     return getLocalizedUrl(`${pathname}${window.location.search}${window.location.hash}`, locale);
 }
 

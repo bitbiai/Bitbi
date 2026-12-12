@@ -41,7 +41,7 @@ export const MINIMAX_CONSENT_COPY = {
     },
     "referenceLabel": "Ich bestätige, dass diese Referenzdatei keine personenbezogenen Daten anderer Personen und keine besonderen Kategorien personenbezogener Daten (etwa Gesundheitsdaten oder Daten von Kindern) enthält, es sei denn, ich verfüge gegenüber den betroffenen Personen über eine eigene wirksame Rechtsgrundlage, die auch die Übermittlung in Drittländer umfasst. Diese Bestätigung ist keine Einwilligung dieser Personen.",
     "links": {
-      "privacy": "/de/legal/datenschutz.html#minimax-consent",
+      "privacy": "/de/legal/privacy.html#minimax-consent",
       "profile": "/de/account/profile-settings.html#minimax-consent"
     },
     "linkLabels": {

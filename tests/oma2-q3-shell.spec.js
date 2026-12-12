@@ -23,7 +23,7 @@ async function fixture(page, baseURL, handler = () => null, gate = 200) {
     }
     await route.fulfill({status:response.status,contentType:'application/json',body:JSON.stringify(response.body)});
   });
-  await page.addInitScript(() => { localStorage.setItem('bitbi_cookie_consent',JSON.stringify({v:'1',ts:Date.now(),necessary:true,analytics:false,marketing:false})); });
+  await page.addInitScript(() => { localStorage.setItem('bitbi_cookie_consent',JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })); });
   return {unexpected,requests};
 }
 async function ready(page, section) { await expect(page.locator('#'+section)).toHaveAttribute('data-load-state','ready'); }

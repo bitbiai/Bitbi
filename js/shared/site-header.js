@@ -18,6 +18,7 @@ import {
     isGenerateLabContextActive,
 } from './generate-lab-context.js?v=__ASSET_VERSION__';
 import { initLocaleSwitcher, localeText, localizedHref } from './locale.js?v=__ASSET_VERSION__';
+import { initCookieConsent } from './cookie-consent.js?v=__ASSET_VERSION__';
 
 const HOME_CATEGORY_NAV_STATE_KEY = 'bitbi:pending-home-category';
 const HOME_DESKTOP_HOVER_MEDIA = '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
@@ -235,7 +236,7 @@ export function initSiteHeader(options = {}) {
     const mobileImprint = mobileNav?.querySelector('a[href="/de/legal/imprint.html"], a[href="/legal/imprint.html"]');
     if (mobileImprint) mobileImprint.textContent = localeText('legal.imprint');
     mobileNav?.querySelector('a[href="/legal/privacy.html"]')?.setAttribute('href', localizedHref('/legal/privacy.html'));
-    const mobilePrivacy = mobileNav?.querySelector('a[href="/de/legal/datenschutz.html"], a[href="/legal/privacy.html"]');
+    const mobilePrivacy = mobileNav?.querySelector('a[href="/de/legal/privacy.html"], a[href="/de/legal/datenschutz.html"], a[href="/legal/privacy.html"]');
     if (mobilePrivacy) mobilePrivacy.textContent = localeText('legal.privacy');
     mobileNav?.querySelector('a[href="/legal/terms.html"]')?.setAttribute('href', localizedHref('/legal/terms.html'));
     const mobileTerms = mobileNav?.querySelector('a[href="/de/legal/terms.html"], a[href="/legal/terms.html"]');
@@ -312,4 +313,5 @@ export function initSiteHeader(options = {}) {
         .catch(e => console.warn('auth:', e));
 
     if (generateLabContext) applyGenerateLabReturnLinks(document);
+    try { initCookieConsent(); } catch (error) { console.warn('cookieConsent:', error); }
 }

@@ -141,7 +141,7 @@ export function initWebsiteAssistant({ container }) {
         badge.textContent = labels.badge;
         notice.textContent = labels.notice;
         privacy.textContent = labels.privacy;
-        privacy.href = current?.language === 'de' ? '/de/legal/datenschutz.html#website-assistant' : '/legal/privacy.html#website-assistant';
+        privacy.href = current?.language === 'de' ? '/de/legal/privacy.html#website-assistant' : '/legal/privacy.html#website-assistant';
         suggestions.setAttribute('aria-label', labels.suggestions);
         messages.setAttribute('aria-label', labels.conversation);
         label.textContent = labels.question;

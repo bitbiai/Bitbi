@@ -5,7 +5,7 @@ async function setup(page, { signedIn = false, configFailure = false } = {}) {
     const { validateConsumerDeclaration, declarationReceipt } = await import('../../workers/auth/src/lib/consumer-declarations.js');
     const unexpected = [], calls = [], stored = new Map(), inputs = new Map();
     let lost = false, invalid = false;
-    await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', ts: Date.now(), necessary: true, analytics: false, marketing: false })));
+    await page.addInitScript(() => localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
     await page.route('**/api/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (request.method() === 'GET') return route.fulfill({ json: { ok: true } });
@@ -370,7 +370,7 @@ module.exports.cachedCreditsTerms = async function cachedCreditsTerms({ page, ex
 
 module.exports.legalDocuments = async function legalDocuments({ page, expect, locale }) {
     const state = await setup(page);
-    const privacy = locale === 'de' ? '/de/legal/datenschutz.html' : '/legal/privacy.html';
+    const privacy = locale === 'de' ? '/de/legal/privacy.html' : '/legal/privacy.html';
     const terms = locale === 'de' ? '/de/legal/terms.html' : '/legal/terms.html';
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${privacy}#website-assistant`);
@@ -425,12 +425,12 @@ module.exports.legalDocuments = async function legalDocuments({ page, expect, lo
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (locale === 'de') {
         await page.context().addCookies([{ name: 'bitbi_locale', value: 'en', url: 'http://localhost:3000' }]);
-        await page.goto('/legal/datenschutz.html');
+        await page.goto('/de/legal/privacy.html');
         expect(await page.evaluate(async () => (await import('/js/shared/locale.js')).getCurrentLocale())).toBe('de');
         await expect(page.locator('header #navbar')).toHaveAttribute('aria-label', 'Hauptnavigation');
         await expect(page.locator('header .site-nav__logo')).toHaveAttribute('href', '/de/');
         await expect(page.locator('.site-footer__link[href="/de/legal/terms.html"]')).toHaveText('AGB');
-        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://bitbi.ai/legal/datenschutz.html');
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://bitbi.ai/de/legal/privacy.html');
         const english = page.locator('.locale-switcher__link[hreflang="en"]').first();
         await expect(english).toHaveAttribute('href', '/legal/privacy.html');
         await english.click();

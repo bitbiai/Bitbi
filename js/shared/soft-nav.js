@@ -6,9 +6,13 @@
 
 const SOFT_NAV_PATHS = new Set([
     '/legal/privacy.html',
+    '/legal/privacy',
     '/legal/imprint.html',
+    '/legal/imprint',
     '/legal/datenschutz.html',
+    '/legal/datenschutz',
     '/legal/terms.html',
+    '/legal/terms',
 ]);
 
 let active = false;

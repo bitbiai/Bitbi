@@ -45,7 +45,7 @@ async function fixture(page, { loggedIn = true } = {}) {
     references: true, onMe: null,
   };
   await page.addInitScript(() => {
-    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '1', necessary: true, analytics: false, marketing: false }));
+    localStorage.setItem('bitbi_cookie_consent', JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false }));
     localStorage.removeItem('bitbi.activeOrganizationId');
   });
   await page.route('**/*', async (route) => {

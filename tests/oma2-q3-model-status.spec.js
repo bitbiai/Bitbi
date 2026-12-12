@@ -11,7 +11,7 @@ async function snapshot(){
  return {observedAt:new Date(now).toISOString(),freshForSeconds:300,...summarizeModelStatus(catalog,[{name:'admin',rows}],now),sources:[{name:'member',available:true},{name:'admin',available:true}],provider:{observedAt:at,stale:false,components:[{name:'Workers AI',state:'operational'}]},coverage:{}};
 }
 async function setup(page,baseURL,{gate=0,handler,failSave=false}={}){
- await page.addInitScript(()=>localStorage.setItem('bitbi_cookie_consent',JSON.stringify({v:'1',ts:Date.now(),necessary:true,analytics:false,marketing:false})));
+ await page.addInitScript(()=>localStorage.setItem('bitbi_cookie_consent',JSON.stringify({ v: '2026-12-08', ts: new Date().toISOString(), analytics: false })));
  const DB=new SqliteD1Database();databases.push(DB);applyAuthMigrations(DB);
  await DB.prepare("INSERT INTO users(id,email,password_hash,created_at,role,status) VALUES(?,?,'synthetic',?,'admin','active')").bind(admin.id,admin.email,new Date().toISOString()).run();
  const availability=await import('../workers/auth/src/lib/model-availability.js'),assistant=await import('./helpers/website-assistant-fixture.mjs');

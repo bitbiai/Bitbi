@@ -27,6 +27,11 @@ const CANONICAL_PUBLIC_PATHS = new Map([
   ['/pricing/', '/pricing.html'],
   ['/de/pricing', '/de/pricing.html'],
   ['/de/pricing/', '/de/pricing.html'],
+  // Exact mistaken path. Not a language or geography inference.
+  ['/en/legal/privacy.html', '/legal/privacy.html'],
+  // Separate German copies. Production serves the one German notice.
+  ['/legal/datenschutz.html', '/de/legal/privacy.html'],
+  ['/de/legal/datenschutz.html', '/de/legal/privacy.html'],
 ]);
 
 function applyCanonicalPublicPath(url) {

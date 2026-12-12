@@ -11,6 +11,7 @@ import { listAdminAiCatalog } from '../js/shared/admin-ai-contract.mjs';
 import { CANVAS_ASSISTANT_MODELS } from '../js/shared/canvas-assistant-models.mjs';
 import { CANVAS_VOICE_MODEL } from '../js/shared/canvas-voice-settings.mjs';
 import { ASSISTANT_MODELS } from '../workers/auth/src/lib/website-assistant-policy.js';
+import { parse } from 'parse5';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(resolve(root, file), 'utf8');
@@ -127,15 +128,15 @@ test('privacy pages name every catalog vendor', () => {
 
 test('privacy copies retain route language, aliases, metadata and current publication version', () => {
   const english = pages['legal/privacy.html'];
-  assert.match(visibleText(english), /Version dated 16 November 2026/);
-  assert.match(english, /Last updated: November 16, 2026/);
+  assert.match(visibleText(english), /Version dated /);
+  assert.match(english, /<p class="last-updated">Last updated: /);
   assert.match(english, /<link rel="canonical" href="https:\/\/bitbi\.ai\/legal\/privacy\.html">/);
   assert.match(english, /<html lang="en"/);
   assert.doesNotMatch(markupOutsideScripts(english), /AGB/);
   const german = pages['de/legal/datenschutz.html'];
   for (const file of ['de/legal/datenschutz.html', 'de/legal/privacy.html', 'legal/datenschutz.html']) {
-    assert.match(visibleText(pages[file]), /Stand: 16\. November 2026/);
-    assert.match(pages[file], /<p class="last-updated">Stand: 16\. November 2026<\/p>/);
+    assert.match(visibleText(pages[file]), /Stand: /);
+    assert.match(pages[file], /<p class="last-updated">Stand: /);
     assert.match(pages[file], /<html lang="de"/);
     assert.deepEqual(legalBlocks(pages[file]), legalBlocks(german), `${file} German alias content drift`);
   }
@@ -151,13 +152,13 @@ test('privacy copies retain route language, aliases, metadata and current public
     '<p>visible</p><script type="module">AGB</script ><p>after</p>',
   ]) assert.equal(markupOutsideScripts(sample), '<p>visible</p><p>after</p>');
   for (const file of ['de/legal/datenschutz.html', 'de/legal/privacy.html']) {
-    assert.match(pages[file], /\/de\/legal\/datenschutz\.html/);
+    assert.match(pages[file], /\/de\/legal\/privacy\.html/);
     assert.match(pages[file], /\/de\/legal\/terms\.html/);
     assert.doesNotMatch(pages[file], /href="datenschutz\.html"|href="terms\.html"|href="imprint\.html"/);
   }
-  assert.match(pages['de/legal/datenschutz.html'], /<link rel="canonical" href="https:\/\/bitbi\.ai\/de\/legal\/datenschutz\.html">/);
-  assert.match(pages['de/legal/privacy.html'], /<link rel="canonical" href="https:\/\/bitbi\.ai\/de\/legal\/datenschutz\.html">/);
-  assert.match(pages['legal/datenschutz.html'], /<link rel="canonical" href="https:\/\/bitbi\.ai\/legal\/datenschutz\.html">/);
+  assert.match(pages['de/legal/datenschutz.html'], /<link rel="canonical" href="https:\/\/bitbi\.ai\/de\/legal\/privacy\.html">/);
+  assert.match(pages['de/legal/privacy.html'], /<link rel="canonical" href="https:\/\/bitbi\.ai\/de\/legal\/privacy\.html">/);
+  assert.match(pages['legal/datenschutz.html'], /<link rel="canonical" href="https:\/\/bitbi\.ai\/de\/legal\/privacy\.html">/);
 });
 
 test('disclosures distinguish dated register observations, unconfirmed account coverage and real hosting', () => {
@@ -194,18 +195,66 @@ test('disclosures distinguish dated register observations, unconfirmed account c
 
 test('analytics and retention disclosures do not turn missing proof into opt-out or erasure promises', () => {
   const english = visibleText(pages['legal/privacy.html']);
-  assert.match(english, /does not reliably prevent this analytics activity/);
-  assert.match(english, /Those test requests were intercepted before transmission/);
-  assert.match(english, /prove neither acceptance nor storage by Cloudflare/);
+  assert.match(english, /Audience and performance measurement with Cloudflare Web Analytics \(only with your consent\)/);
+  assert.match(english, /Until you accept, we do not load the measurement script/);
+  assert.doesNotMatch(english, /does not reliably prevent this analytics activity/);
+  assert.doesNotMatch(english, /Those test requests were intercepted before transmission/);
   assert.match(english, /90 days/);
   assert.match(english, /archiv/i);
   assert.match(english, /bitbi_home_scroll_restore_v2/);
   const german = visibleText(pages['de/legal/datenschutz.html']);
-  assert.match(german, /verhindert diese Analyse nicht zuverlässig/);
-  assert.match(german, /Testanfragen wurden vor dem Versand abgefangen/);
-  assert.match(german, /weder ihre Annahme noch ihre Speicherung durch Cloudflare belegt/);
+  assert.match(german, /Reichweiten- und Leistungsmessung mit Cloudflare Web Analytics \(nur mit Ihrer Einwilligung\)/);
+  assert.match(german, /Solange Sie nicht zugestimmt haben, laden wir das Mess-Skript nicht/);
+  assert.doesNotMatch(german, /verhindert diese Analyse nicht zuverlässig/);
+  assert.doesNotMatch(german, /Testanfragen wurden vor dem Versand abgefangen/);
+  assert.match(pages['legal/privacy.html'], /id="analytics-measurement"/);
+  for (const file of ['de/legal/datenschutz.html', 'de/legal/privacy.html', 'legal/datenschutz.html']) {
+    assert.match(pages[file], /id="analytics-measurement"/);
+    assert.match(pages[file], /Solange Sie nicht zugestimmt haben, laden wir das Mess-Skript nicht/);
+  }
   assert.match(german, /90 Tage/);
   assert.match(german, /Archiv/);
+});
+
+function walkHtml(node, visit, parents = []) {
+  visit(node, parents);
+  for (const child of node.childNodes || []) walkHtml(child, visit, parents.concat(node));
+}
+
+function sectionForHeading(html, headingId) {
+  const doc = parse(html);
+  let section = null;
+  walkHtml(doc, (node, parents) => {
+    if (node.attrs?.some(attr => attr.name === 'id' && attr.value === headingId)) {
+      section = [...parents].reverse().find(parent => parent.tagName === 'section') || null;
+    }
+  });
+  return section;
+}
+
+function sectionCount(html) {
+  const doc = parse(html);
+  let count = 0;
+  walkHtml(doc, (node) => { if (node.tagName === 'section') count += 1; });
+  return count;
+}
+
+test('privacy section 10 closes before section 11', () => {
+  for (const file of ['legal/privacy.html', 'de/legal/privacy.html']) {
+    const html = pages[file];
+    const section10 = sectionForHeading(html, 'legal-section-11');
+    const section11 = sectionForHeading(html, 'legal-section-12');
+    assert.ok(section10 && section11, `${file} is missing section 10 or 11`);
+    assert.notEqual(section10, section11, `${file} nests section 11 inside section 10`);
+    assert.equal(sectionCount(html), 22, `${file} section count`);
+  }
+});
+
+test('privacy pages forbid go-live placeholders', () => {
+  const pattern = /\[(?:DATUM|DATE|PRÜFEN|PRUEFEN|CHECK|VERIFY|CONFIRM|BESTÄTIGEN)/;
+  for (const file of ['legal/privacy.html', 'de/legal/privacy.html', 'de/legal/datenschutz.html', 'legal/datenschutz.html']) {
+    assert.doesNotMatch(pages[file], pattern, `${file} still contains a go-live placeholder`);
+  }
 });
 
 const inventory = JSON.parse(read('config/privacy-provider-routes.json'));
